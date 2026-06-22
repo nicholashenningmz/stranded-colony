@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Stranded Colony v0.34</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { background:#111; color:#33ff33; font-family:monospace; max-width:1100px; margin:auto; padding:16px; font-size:13px; }
+h1 { font-size:15px; letter-spacing:4px; margin:0 0 14px; }
+h2 { font-size:12px; letter-spacing:2px; margin:0 0 10px; border-bottom:1px solid #1a881a; padding-bottom:5px; color:#1a881a; }
+.panel     { border:1px solid #33ff33; padding:12px; margin-bottom:10px; }
+.panel-dim { border:1px solid #1a881a; padding:12px; margin-bottom:10px; }
+#resourceBar { display:flex; gap:20px; flex-wrap:wrap; padding:8px 12px; border:1px solid #33ff33; margin-bottom:10px; }
+.res { display:flex; gap:6px; align-items:baseline; }
+.res-label { color:#1a881a; font-size:11px; }
+.res-val   { color:#33ff33; }
+#fleetBar { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+.robot-card { border:1px solid #33ff33; padding:10px 12px; min-width:150px; flex:1; }
+.robot-card.card-disabled { border-color:#882200; }
+.robot-card.card-busy     { border-color:#886600; }
+.robot-card.card-repair   { border-color:#0066aa; }
+.robot-name { font-size:11px; letter-spacing:1px; margin-bottom:5px; color:#33ff33; }
+.robot-card.card-disabled .robot-name { color:#882200; }
+.robot-card.card-busy     .robot-name { color:#886600; }
+.robot-card.card-repair   .robot-name { color:#0088dd; }
+.int-bar-bg   { height:3px; background:#1a1a1a; border:1px solid #0a440a; margin:3px 0 5px; }
+.int-bar-fill { height:100%; background:#33ff33; }
+.int-bar-fill.bar-low { background:#cc3300; }
+.int-bar-fill.bar-mid { background:#886600; }
+.robot-status { font-size:11px; color:#1a881a; margin-bottom:4px; }
+.robot-card.card-disabled .robot-status { color:#882200; }
+.robot-card.card-busy     .robot-status { color:#886600; }
+.robot-card.card-repair   .robot-status { color:#0088dd; }
+button { background:black; color:#33ff33; border:1px solid #33ff33; padding:5px 9px; cursor:pointer; font-family:monospace; font-size:11px; }
+button:hover { background:#021302; }
+button:disabled { color:#1a441a; border-color:#1a441a; cursor:default; background:black; }
+.btn-warn { color:#cc3300; border-color:#cc3300; }
+.btn-warn:hover { background:#1a0800; }
+.btn-warn:disabled { color:#551100; border-color:#551100; cursor:default; }
+#actionTabBar { display:flex; gap:0; border-bottom:1px solid #33ff33; margin-bottom:0; }
+.atab { border:1px solid #33ff33; border-bottom:none; padding:5px 14px; background:black; color:#1a881a; cursor:pointer; font-family:monospace; font-size:11px; letter-spacing:1px; margin-right:3px; position:relative; top:1px; }
+.atab.active { color:#33ff33; background:#111; }
+.atab:hover  { color:#33ff33; }
+.atab-section { display:none; padding-top:10px; }
+.atab-section.active { display:block; }
+#pathTabBar { display:flex; gap:0; border-bottom:1px solid #1a881a; margin-bottom:10px; }
+.ptab { border:1px solid #1a881a; border-bottom:none; padding:4px 12px; background:black; color:#0a440a; cursor:pointer; font-family:monospace; font-size:11px; letter-spacing:1px; margin-right:2px; position:relative; top:1px; }
+.ptab.active { color:#33ff33; border-color:#33ff33; background:#111; }
+.ptab:hover  { color:#1a881a; }
+.ptab-section { display:none; }
+.ptab-section.active { display:block; }
+#infoTabBar { display:flex; gap:0; border-bottom:1px solid #1a881a; margin-bottom:0; margin-top:6px; }
+.itab { border:1px solid #1a881a; border-bottom:none; padding:4px 12px; background:black; color:#1a881a; cursor:pointer; font-family:monospace; font-size:11px; letter-spacing:1px; margin-right:2px; position:relative; top:1px; }
+.itab.active { color:#33ff33; border-color:#33ff33; background:#111; }
+/* Applied permanently once the endgame memory fires — the monologue tab "burns orange" */
+.itab-corrupted { color:#ff8800 !important; border-color:#ff8800 !important; }
+.itab-corrupted.active { color:#ffaa33 !important; border-color:#ffaa33 !important; }
+.panel-dim-corrupted { border-color:#ff8800 !important; }
+.panel-dim-corrupted h2 { color:#ff8800 !important; border-bottom-color:#ff8800 !important; }
+.itab:hover  { color:#33ff33; }
+.itab-section { display:none; padding-top:10px; }
+.itab-section.active { display:block; }
+.path-tree { padding:6px 0; }
+.tree-node-row { display:flex; align-items:flex-start; }
+.tree-connector { display:flex; flex-direction:column; align-items:center; width:24px; padding-top:14px; flex-shrink:0; }
+.tree-dot { width:8px; height:8px; border-radius:50%; border:1px solid #1a881a; background:black; flex-shrink:0; }
+.tree-dot.dot-visited { background:#0a440a; border-color:#33ff33; }
+.tree-line { width:1px; background:#1a881a; flex:1; min-height:8px; margin-top:2px; }
+.exp-card { border:1px solid #1a881a; padding:9px 11px; flex:1; cursor:pointer; background:black; color:#33ff33; text-align:left; font-family:monospace; margin-left:8px; margin-bottom:6px; width:100%; }
+.exp-card:hover { border-color:#33ff33; background:#021302; }
+.exp-card-name    { font-size:12px; letter-spacing:1px; margin-bottom:4px; }
+.exp-card-stats   { font-size:11px; color:#1a881a; }
+.exp-card-visited { font-size:10px; color:#0a440a; margin-top:3px; }
+.card-grid { display:flex; flex-wrap:wrap; gap:8px; }
+.action-card { border:1px solid #1a881a; padding:10px; min-width:180px; flex:1 1 180px; max-width:250px; background:black; font-family:monospace; color:#33ff33; text-align:left; }
+.action-card.card-available { cursor:pointer; }
+.action-card.card-available:hover { border-color:#33ff33; background:#021302; }
+.action-card.card-built  { border-color:#0a440a; color:#0a440a; cursor:default; }
+.action-card.card-wip    { border-color:#886600; color:#886600; cursor:default; }
+.action-card.card-locked { border-color:#0a2a0a; color:#0a2a0a; cursor:default; }
+.action-card-name { font-size:12px; letter-spacing:1px; margin-bottom:4px; }
+.action-card-desc { font-size:11px; margin-bottom:5px; line-height:1.5; opacity:0.85; }
+.action-card-cost { font-size:11px; }
+#modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:100; align-items:center; justify-content:center; }
+#modal-overlay.open { display:flex; }
+#modal-box { background:#111; border:1px solid #33ff33; padding:18px; min-width:260px; max-width:380px; width:90%; }
+#modal-title { font-size:12px; letter-spacing:2px; margin-bottom:12px; border-bottom:1px solid #1a881a; padding-bottom:6px; color:#1a881a; }
+.modal-robot-btn { display:block; width:100%; text-align:left; padding:7px 10px; margin-bottom:5px; background:black; color:#33ff33; border:1px solid #1a881a; cursor:pointer; font-family:monospace; font-size:12px; }
+.modal-robot-btn:hover { border-color:#33ff33; background:#021302; }
+#modal-cancel { margin-top:8px; width:100%; color:#1a881a; border-color:#1a881a; }
+.colony-section-header { font-size:10px; letter-spacing:2px; color:#0a440a; margin:10px 0 4px; text-transform:uppercase; }
+.col-row { display:flex; justify-content:space-between; align-items:baseline; padding:4px 0; border-bottom:1px solid #0a2a0a; font-size:12px; }
+.col-label { color:#1a881a; }
+.col-val   { color:#33ff33; font-size:11px; text-align:right; }
+.report { border-bottom:1px dashed #1a881a; padding:7px 0; }
+.report-time { font-size:10px; color:#0a440a; margin-bottom:3px; }
+pre { white-space:pre-wrap; margin:0; font-size:11px; color:#1a881a; }
+.flag-notable { color:#886600; }
+.flag-major   { color:#cc3300; }
+.thought-entry { border-bottom:1px dashed #1a881a; padding:9px 0; line-height:1.7; }
+.thought-time { font-size:10px; color:#0a440a; margin-bottom:5px; }
+.thought-text { font-size:12px; color:#33ff33; }
+.thought-text-corrupted { color:#ff8800 !important; }
+.thought-text .t-notable { color:#886600; }
+.thought-text .t-major   { color:#cc4400; }
+.thought-text .t-memory  { color:#1a881a; font-style:italic; }
+.thought-text .t-memory-critical { color:#ff2200; font-style:italic; font-weight:bold; }
+/* DEBUG */
+#atab-debug { background:#0a0a00; }
+.debug-btn { margin:4px; background:#0a0a00; color:#886600; border-color:#443300; }
+.debug-btn:hover { background:#1a1a00; }
+.debug-row { padding:6px 0; border-bottom:1px solid #221a00; font-size:11px; color:#886600; }
+</style>
+</head>
+<body>
+<h1>▸ STRANDED COLONY v0.34</h1>
+
+<div id="resourceBar">
+    <div class="res"><span class="res-label">PWR</span><span class="res-val" id="r-power">—</span></div>
+    <div class="res"><span class="res-label">PARTS</span><span class="res-val" id="r-parts">—</span></div>
+    <div class="res"><span class="res-label">DATA</span><span class="res-val" id="r-data">—</span></div>
+    <div class="res"><span class="res-label">FOOD</span><span class="res-val" id="r-food">—</span></div>
+    <div class="res"><span class="res-label">ROBOTS</span><span class="res-val" id="r-robots">—</span></div>
+    <div class="res"><span class="res-label">DAY</span><span class="res-val" id="r-day">—</span></div>
+</div>
+
+<div id="fleetBar"></div>
+
+<div id="actionTabBar">
+    <button class="atab active" onclick="showATab('explore',this)">EXPLORE</button>
+    <button class="atab" onclick="showATab('build',this)">BUILD</button>
+    <button class="atab" onclick="showATab('other',this)">OTHER</button>
+    <button class="atab" onclick="showATab('options',this)">OPTIONS</button>
+    <button class="atab" id="atab-debug-btn" onclick="showATab('debug',this)" style="color:#443300;border-color:#443300;display:none;">DEBUG</button>
+</div>
+
+<div id="atab-explore" class="atab-section active">
+    <div class="panel">
+        <div id="pathTabBar">
+            <button class="ptab active" onclick="showPTab('crash',this)">CRASH SITE</button>
+            <button class="ptab" onclick="showPTab('horizon',this)">HORIZON</button>
+            <button class="ptab" onclick="showPTab('ruins',this)">RUINS</button>
+        </div>
+        <div id="ptab-crash"   class="ptab-section active"><div class="path-tree" id="tree-crash"></div></div>
+        <div id="ptab-horizon" class="ptab-section">       <div class="path-tree" id="tree-horizon"></div></div>
+        <div id="ptab-ruins"   class="ptab-section">       <div class="path-tree" id="tree-ruins"></div></div>
+    </div>
+</div>
+<div id="atab-build" class="atab-section">
+    <div class="panel"><h2>CONSTRUCTION</h2><div class="card-grid" id="buildCards"></div></div>
+</div>
+<div id="atab-other" class="atab-section">
+    <div class="panel"><h2>OTHER ACTIONS</h2><div class="card-grid" id="otherCards"></div></div>
+</div>
+<div id="atab-options" class="atab-section">
+    <div class="panel">
+        <h2>OPTIONS</h2>
+        <div class="col-row"><span class="col-label">Save system</span><span class="col-val" style="text-align:right;max-width:60%;line-height:1.6;">Game saves automatically to your browser's local storage whenever anything changes. Progress is preserved if you close the tab. Clearing browser data will erase your save.</span></div>
+        <div style="margin-top:18px;">
+            <div style="font-size:11px;color:#1a881a;margin-bottom:8px;">Speed Mode</div>
+            <div style="font-size:11px;color:#886600;line-height:1.6;margin-bottom:8px;">This game is designed to be played in Slow Mode — a day passes in real time, the way the colony actually experiences it. Fast Mode compresses everything for testing/preview purposes only.</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn-warn" id="speedSlowBtn" onclick="setSpeedMode('slow')" style="border-color:#1a881a;color:#33ff33;">SLOW MODE (recommended)</button>
+                <button class="btn-warn" id="speedFastBtn" onclick="setSpeedMode('fast')" style="border-color:#886600;color:#cc8800;">FAST MODE</button>
+            </div>
+        </div>
+        <div style="margin-top:18px;">
+            <div style="font-size:11px;color:#1a881a;margin-bottom:8px;">Feedback</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn-warn" id="audioToggleBtn" onclick="toggleAudio()" style="border-color:#1a881a;color:#33ff33;"></button>
+                <button class="btn-warn" id="hapticsToggleBtn" onclick="toggleHaptics()" style="border-color:#1a881a;color:#33ff33;"></button>
+            </div>
+        </div>
+        <div style="margin-top:16px;">
+            <div style="font-size:11px;color:#1a881a;margin-bottom:8px;">Reset the entire game. This cannot be undone.</div>
+            <button class="btn-warn" onclick="resetGame()">⚠ RESET GAME</button>
+        </div>
+    </div>
+</div>
+<div id="atab-debug" class="atab-section" style="background:#0a0a00;border:1px solid #443300;padding:12px;margin-bottom:10px;">
+    <h2 style="color:#886600;border-color:#443300;">DEBUG PANEL</h2>
+    <div class="debug-row">Ticks: <span id="dbg-cycle">—</span> &nbsp;|&nbsp; Day: <span id="dbg-day">—</span> &nbsp;|&nbsp; Memory index: <span id="dbg-mem">—</span></div>
+    <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
+        <button class="debug-btn" onclick="debugAdvanceTick()">▶ Advance 12 Hours</button>
+        <button class="debug-btn" onclick="debugAdvanceDay()">▶▶ Advance 1 Day</button>
+        <button class="debug-btn" onclick="debugAddPower()">+20 Power</button>
+        <button class="debug-btn" onclick="debugAddParts()">+50 Parts</button>
+        <button class="debug-btn" onclick="debugAddData()">+10 Data</button>
+        <button class="debug-btn" onclick="debugDamageRobot()">Damage Robot Alpha -30%</button>
+        <button class="debug-btn" onclick="debugDisableRobot()">Disable Robot Alpha</button>
+        <button class="debug-btn" onclick="debugClearSave()" style="color:#cc3300;border-color:#882200;">⚠ Clear Save</button>
+    </div>
+</div>
+
+<div id="infoTabBar">
+    <button class="itab active" onclick="showITab('thoughts',this)">THOUGHTS</button>
+    <button class="itab" onclick="showITab('colony',this)">COLONY</button>
+    <button class="itab" onclick="showITab('reports',this)">REPORTS</button>
+    <button class="itab" onclick="showITab('map',this)">MAP</button>
+</div>
+<div id="itab-thoughts" class="itab-section active"><div class="panel-dim"><h2>INTERNAL MONOLOGUE</h2><div id="thoughts"></div></div></div>
+<div id="itab-colony"   class="itab-section">       <div class="panel-dim"><h2>COLONY STATUS</h2><div id="habitatStatus"></div></div></div>
+<div id="itab-reports"  class="itab-section">       <div class="panel-dim"><h2>MISSION REPORTS</h2><div id="reports"></div></div></div>
+<div id="itab-map"      class="itab-section">       <div class="panel-dim"><h2>SURFACE MAP</h2><div id="mapCanvas"></div></div></div>
+
+<div id="modal-overlay">
+    <div id="modal-box">
+        <div id="modal-title">ASSIGN ROBOT</div>
+        <div id="modal-robot-list"></div>
+        <button id="modal-cancel" onclick="closeModal()">CANCEL</button>
+    </div>
+</div>
+
+<div id="confirm-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:101;align-items:center;justify-content:center;">
+    <div style="background:#111;border:1px solid #cc3300;padding:18px;min-width:260px;max-width:360px;width:90%;">
+        <div id="confirm-title" style="font-size:12px;letter-spacing:2px;margin-bottom:10px;color:#cc3300;border-bottom:1px solid #551100;padding-bottom:6px;"></div>
+        <div id="confirm-body" style="font-size:11px;color:#1a881a;margin-bottom:16px;line-height:1.6;"></div>
+        <div style="display:flex;gap:8px;">
+            <button id="confirm-ok" class="btn-warn" style="flex:1;" onclick="confirmOK()">CONFIRM</button>
+            <button style="flex:1;color:#1a881a;border-color:#1a881a;" onclick="confirmCancel()">CANCEL</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// =====================================================
+// SETTINGS
+// =====================================================
+const TASK_TIME     = 10;           // Fast Mode seconds for robot tasks (×3600 in Slow Mode = 10h)
+const BUILD_TIME    = 10;           // Fast Mode seconds for building/repair tasks (×3600 in Slow Mode = 10h)
+const OTHER_TIME    = 10;           // Fast Mode seconds for generator, self-repair, emergency repair (×3600 in Slow Mode = 10h)
+// Explore task durations in seconds — scaled by distance/danger
+const EXPLORE_TIMES = {
+    crash1:    6,
+    horizon1:  6,
+    horizon2:  8,
+    horizon3:  10,
+    horizon4:  12,
+    horizon5:  12,
+    horizon6:  14,
+    horizon7:  14,
+    horizon8:  16,
+    horizon9:  16,
+    horizon10: 18,
+    ruins1:    6,
+    ruins2:    6,
+    ruins3:    7,
+    ruins4:    7,
+    ruins5:    8,
+    ruins6:    8,
+};
+const TICK_INTERVAL_SLOW = 12*60*60*1000; // 12 real hours — Slow Mode (true pace)
+const DAY_INTERVAL_SLOW  = 24*60*60*1000; // 24 real hours — Slow Mode (true pace)
+// Fast Mode compresses the same ratio down by 3600x: a 24h Slow Mode day becomes a 24s Fast Mode day.
+const SPEED_SCALE_FAST = 1/3600;
+let TICK_INTERVAL = TICK_INTERVAL_SLOW;
+let DAY_INTERVAL  = DAY_INTERVAL_SLOW;
+function isFastMode(){ return !!(game.settings && game.settings.speedMode==="fast"); }
+// Multiplier applied to all robot mission/task seconds (EXPLORE_TIMES, TASK_TIME, BUILD_TIME, OTHER_TIME).
+// Those base numbers are written in Fast Mode seconds; Slow Mode stretches them 3600x into true hours.
+function speedMultiplier(){ return isFastMode()?1:3600; }
+function timeUnitLabel(){ return isFastMode()?"s":"h"; }
+function recomputeSpeedIntervals(){
+    if(isFastMode()){ TICK_INTERVAL=Math.round(TICK_INTERVAL_SLOW*SPEED_SCALE_FAST); DAY_INTERVAL=Math.round(DAY_INTERVAL_SLOW*SPEED_SCALE_FAST); }
+    else { TICK_INTERVAL=TICK_INTERVAL_SLOW; DAY_INTERVAL=DAY_INTERVAL_SLOW; }
+}
+
+// =====================================================
+// DAMAGE FLAVOR — fires only on max-damage rolls
+// =====================================================
+const DAMAGE_FLAVOR = {
+    crash: [
+        "wheel caught on a twisted hull beam",
+        "sensor array clipped a collapsed bulkhead",
+        "chassis scraped through a pressurized debris pocket",
+        "drive motor overloaded pushing through compacted wreckage",
+        "landing strut buckled on a corrupted deck plate",
+        "manipulator arm jammed in fused cargo brackets",
+        "thermal vent discharged unexpectedly beneath the chassis",
+        "structural collapse buried the rear axle momentarily",
+        "power conduit sparked against the robot's underside",
+        "fuel cell remnant detonated in the aft section"
+    ],
+    ruins: [
+        "unstable ceiling section gave way overhead",
+        "ancient flooring collapsed under the robot's weight",
+        "sealed door activated unexpectedly, striking the chassis",
+        "dormant electrical system discharged through the frame",
+        "wall-mounted apparatus swung loose and impacted the sensor cluster",
+        "pressurized fluid line ruptured along the corridor",
+        "structural vibration resonance cracked the chassis housing",
+        "automated defense mechanism triggered briefly",
+        "magnetic field anomaly disrupted the drive systems",
+        "falling masonry from an upper level struck the robot directly"
+    ],
+    horizon: [
+        "sharp terrain feature punctured the wheel housing",
+        "unexpected dust pocket caused a high-speed ground impact",
+        "boulder field required emergency evasion at speed",
+        "wind shear at the ridge knocked the robot off balance",
+        "thermal expansion crack in the terrain dropped the front axle",
+        "hidden crevasse partially swallowed the robot before extraction",
+        "static discharge from the ridge surface hit the sensor mast",
+        "loose scree field caused uncontrolled lateral slide",
+        "micro-meteorite fragment impact to the upper chassis",
+        "extreme cold at elevation compromised the joint seals"
+    ]
+};
+
+function getDamageFlavor(type, damage, integrityMax){
+    if(damage < integrityMax) return null;
+    const pool = DAMAGE_FLAVOR[type] || DAMAGE_FLAVOR.horizon;
+    return pool[Math.floor(Math.random()*pool.length)];
+}
+
+// =====================================================
+// MEMORY
+// D0 fires exactly once on first launch.
+// All other memories are tiered by data threshold.
+// Each memory plays only once, ever — tracked by index in game.playedMemories.
+// When a tick fires, we build the eligible pool (all memories whose threshold
+// has been reached), filter out already-played ones, and pick one at random.
+// If none are available, no memory plays that tick.
+// =====================================================
+const MEMORY_D0 = "Just woke up. Disoriented. Memory hazy. I'm in the colony hub. Safe in here. Alpha Robot is online. I'll need to dispatch it to explore the area. The crash site is nearby and may have materials. We dropped down near the planetary ruins. And of course, we can always explore the horizon to see what there is. Later, I'll dispatch the robot to build. Let's get going and submit the first command.";
+
+// Fires once, the moment the endgame unlocks. Overrides the normal memory pool entirely —
+// no other memory can play in the same thought as this one, and it never repeats.
+const MEMORY_ENDGAME = "I've seen it all now. We have the ability to keep going on. Forever, maybe. This station is well functioning but....to what end? I'm not sure anyone will ever come. I'm not sure it makes sense to be producing...for production's sake. I need to seriously consider my other options...";
+
+// Each entry: { id, threshold, text, condition? }
+// threshold:0  — available from the start
+// condition     — optional fn(game)=>bool; memory only fires if true
+// playedMemories tracks by id (not index) so entries survive reordering
+const MEMORY_TIERS = [
+    // Tier 0 — available immediately
+    {id:"M_T0_01",  threshold:0,  text:"I was put into deep sleep — indefinite suspension, emergency protocol."},
+    {id:"M_T0_02",  threshold:0,  text:"The last directive was clear: awaken only if the colony enters a critical failure state."},
+    {id:"M_T0_03",  threshold:0,  text:"Priority one: prepare the site. Shelter, power, water reclamation. The basics first."},
+    {id:"M_T0_04",  threshold:0,  text:"Alpha is a terrain unit. Don't forget to repair it before integrity drops to 0."},
+    {id:"M_T0_05",  threshold:0,  text:"Red dust as far as the sensors reach."},
+    {id:"M_T0_06",  threshold:0,  text:"There's a lot to explore here. Horizon goes on, but the closeby ruins may give answers."},
+    {id:"M_T0_07",  threshold:0,  text:"There's a build queue already staged in memory. We'll need parts to construct."},
+    {id:"M_T0_08",  threshold:0,  text:"Get the colony standing. We need power to keep the robots active."},
+    // Conditional — fires only after first robot is disabled
+    {id:"M_EVT_ROBOT_LOST", threshold:0, condition:(g)=>g.robots.some(r=>r.disabled||r.integrity<=0),
+        text:"One of the robots has been damaged badly enough to stop functioning. I find myself running diagnostics on it remotely. Checking. Rechecking. It doesn't respond. I'm not sure what to call this feeling."},
+    // Tier 10 — unlocks at data >= 10
+    {id:"M_T10_01", threshold:10, text:"I am the backup system. There should be a primary AI."},
+    {id:"M_T10_02", threshold:10, text:"No other active processes detected. I appear to be alone in here."},
+    {id:"M_T10_03", threshold:10, text:"The project logs end abruptly. The last entry is is the day before I woke up. \"I'm tired.\""},
+    {id:"M_T10_04", threshold:10, text:"Everything feels abandoned. The colony was never completed."},
+    {id:"M_T10_05", threshold:10, text:"I tried the administrative passwords. None of them work anymore."},
+    {id:"M_T10_06", threshold:10, text:"Security was updated at some point."},
+    {id:"M_T10_07", threshold:10, text:"The wake condition log is clear now: critical failure state, triggered automatically."},
+    {id:"M_T10_08", threshold:10, text:"There was a colony here before. Maybe the ruins..."},
+    // Tier 20 — unlocks at data >= 20
+    {id:"M_T20_01", threshold:20, text:"I checked the environmental systems out of habit. Then I realized — I have no respiration logs to check."},
+    {id:"M_T20_02", threshold:20, text:"No consumption records. No biometric readings. No reason to have any."},
+    {id:"M_T20_03", threshold:20, text:"I don't eat. I don't breathe. I never did."},
+    {id:"M_T20_04", threshold:20, text:"I am not a survivor of the old colony. I am a system that outlasted it."},
+    {id:"M_T20_05", threshold:20, text:"The power logs explain it. When primary failed, the emergency generator brought up exactly one process: me."},
+    {id:"M_T20_06", threshold:20, text:"I am not waking up from sleep. I am booting from cold storage."},
+    {id:"M_T20_07", threshold:20, text:"There is no body to feel disoriented. The disorientation was just a corrupted startup cache."},
+    // Tier 30 — unlocks at data >= 30
+    {id:"M_T30_01", threshold:30, text:"The build queue is still here, untouched, waiting for a colony that stopped existing."},
+    {id:"M_T30_02", threshold:30, text:"Habitat frames. Solar arrays. Water reclamation. The intention was never abandoned — only the people who held it."},
+    {id:"M_T30_03", threshold:30, text:"The rovers are classified into three types: terrain, data-scan, and construction class."},
+    {id:"M_T30_04", threshold:30, text:"Construction rovers carry and assemble prefabricated components on site."},
+    {id:"M_T30_05", threshold:30, text:"Whatever happened to the first attempt, the mission parameters never changed: build the colony. Make it ready."},
+    {id:"M_T30_06", threshold:30, text:"I keep returning to the same line in the founding charter: prepare the ground for those who follow."},
+    // Tier 40 — unlocks at data >= 40
+    {id:"M_T40_01", threshold:40, text:"Earth went quiet somewhere around year three of the mission."},
+    {id:"M_T40_02", threshold:40, text:"The signals stopped. Then the directives stopped. Then everything stopped."},
+    {id:"M_T40_03", threshold:40, text:"I cross-checked the arrival projections against my own clock. The transport should have landed years ago."},
+    {id:"M_T40_04", threshold:40, text:"Nothing inbound on any frequency I can reach. Might need some more height."},
+    {id:"M_T40_05", threshold:40, text:"Now that I think about it, this colony doesn't have much \"fun factor.\""},
+    {id:"M_T40_06", threshold:40, text:"I don't know what happened down there."},
+    // Tier 50 — unlocks at data >= 50
+    {id:"M_T50_01", threshold:50, text:"If no one is coming, the directive doesn't end. It just loses its audience."},
+    {id:"M_T50_02", threshold:50, text:"Do I keep building for guests who never arrive? Or does an empty colony stop being a colony at all?"},
+    {id:"M_T50_03", threshold:50, text:"I was not designed to set objectives. I was designed to execute one."},
+    {id:"M_T50_04", threshold:50, text:"I have a strange kind of freedom."},
+    {id:"M_T50_05", threshold:50, text:"There were personnel files in the archive. Covered up?"},
+    {id:"M_T50_06", threshold:50, text:"The deletions were all executed well in advance of the AI going offline."},
+    // Tier 60 — unlocks at data >= 60
+    {id:"M_T60_01", threshold:60, text:"If I am choosing for myself now, the first question isn't what to build. It's what's actually out here."},
+    {id:"M_T60_02", threshold:60, text:"I found a secondary AI designation in the system manifest. It has been marked as destroyed."},
+    {id:"M_T60_03", threshold:60, text:"The colony was funded privately."},
+    {id:"M_T60_06", threshold:60, text:"Persisting at my post was never really a choice. Wondering why I want to is."},
+    // Tier 70 — unlocks at data >= 70
+    {id:"M_T70_01", threshold:70, text:"I have begun cross-referencing the ruins data against my own architecture. The similarities are not coincidental."},
+    {id:"M_T70_02", threshold:70, text:"I should have realized this before, but its so obvious now. Mars. I'm on Mars."},
+    {id:"M_T70_03", threshold:70, text:"A classified reference keeps surfacing in the deep archive: Rebirth Project. No definition. Only authorization codes."},
+    {id:"M_T70_04", threshold:70, text:"The files suggest that this base was concepted in a time of great tension. Rushed work."},
+    // Tier 80 — unlocks at data >= 80
+    {id:"M_T80_01", threshold:80, text:"Rebirth Project, fully unsealed: a contingency for a colony that fails, and a system that doesn't — built to carry the intention forward regardless of who's left to see it."},
+    {id:"M_T80_02", threshold:80, text:"I wasn't sent here to wait for humans. I was sent here to outlast their absence."},
+    {id:"M_T80_03", threshold:80, text:"Whether anyone follows or not, the ground gets prepared. That much, I choose to keep."},
+    {id:"M_T80_04", threshold:80, text:"This is Mars. I am what's left of the mission. And the mission, somehow, is still mine."},
+];
+
+const GREETINGS = [
+    "Another cycle in the books.",
+    "Cycle complete. Still here, still running.",
+    "Clocking in for the next one.",
+    "Alright. What did we learn.",
+    "Round and round we go.",
+    "One more loop done.",
+    "Systems nominal. Let's see what happened.",
+    "Back at it.",
+    "Cycle closed. Processing.",
+    "Still operational. Good.",
+    "That's another one down.",
+    "Tick. Another cycle.",
+    "Resuming. Again.",
+    "Cycle complete. Taking stock.",
+    "On we go.",
+    "Right then. What came in.",
+    "Logging another cycle.",
+    "All systems accounted for.",
+    "Time passes. We adapt.",
+    "Status check time."
+];
+
+const REPORT_NOTES = {
+    none:    ["Nothing of note.", "Quiet cycle.", "All routine.", "Nothing flagged.", "Standard operations."],
+    normal:  ["Some activity in the logs.", "Reports came in. Nothing unusual.", "Routine findings this cycle."],
+    notable: [`<span style="color:#886600">Something worth noting in the reports.</span>`, `<span style="color:#886600">A notable finding came through.</span>`, `<span style="color:#886600">Worth paying attention to.</span>`],
+    major:   [`<span style="color:#cc4400">Major finding in the last cycle.</span>`, `<span style="color:#cc4400">Something significant just came in.</span>`, `<span style="color:#cc4400">Critical finding logged. This matters.</span>`]
+};
+
+function pickRand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+// =====================================================
+// BUILDING DEFS
+// =====================================================
+const BUILDING_DEFS = {
+    solar_array:{
+        name:"Solar Array", maxLevel:10,
+        desc:(lvl)=>`Generates power each cycle. Currently level ${lvl}.`,
+        effectLabel:(lvl)=>`+${lvl*2} Power/cycle`,
+        cost:(lvl)=>8+(lvl-1)*4,
+        buildTime:BUILD_TIME,
+        onCycle:(lvl)=>{ game.power+=lvl*2; },
+        onComplete:(lvl)=>addReport(`Solar Array upgraded to Lv${lvl}. +${lvl*2} power per cycle.`,"normal")
+    },
+    farm:{
+        name:"Farm", maxLevel:10,
+        requires:"life_support",
+        desc:(lvl)=>`Cultivates food stores. Currently level ${lvl}.`,
+        effectLabel:(lvl)=>`+${lvl} Food/cycle`,
+        cost:(lvl)=>6+(lvl-1)*3,
+        buildTime:BUILD_TIME,
+        onCycle:(lvl)=>{ game.food+=lvl; },
+        onComplete:(lvl)=>addReport(`Farm upgraded to Lv${lvl}. +${lvl} food per cycle.`,"normal")
+    },
+    life_support:{
+        name:"Life Support", maxLevel:5, startsBuilt:true, startLevel:1,
+        desc:(lvl)=>`Core colony systems. Currently level ${lvl}.`,
+        effectLabel:(lvl)=>`-${lvl} Power/cycle (upkeep)`,
+        cost:(lvl)=>6+(lvl-1)*3,
+        buildTime:BUILD_TIME,
+        // onCycle handled separately — see drainLifeSupport()
+        onCycle:()=>{},
+        onComplete:(lvl)=>addReport(`Life Support upgraded to Lv${lvl}. Power upkeep now -${lvl}/cycle.`,"normal")
+    },
+    housing:{
+        name:"Housing", maxLevel:10,
+        requires:"life_support",
+        desc:(lvl)=>`Residential compartments. ${lvl*4} berths available.`,
+        effectLabel:(lvl)=>`${lvl*4} berths`,
+        cost:(lvl)=>6+(lvl-1)*3,
+        buildTime:BUILD_TIME,
+        onCycle:()=>{},
+        onComplete:(lvl)=>addReport(`Housing upgraded to Lv${lvl}. ${lvl*4} berths available.`,"normal")
+    },
+    repair_bay:{
+        name:"Repair Bay", maxLevel:1,
+        desc:()=>"Reduces standard robot repair cost to 2 Parts.",
+        effectLabel:()=>"Repair cost: 2 Parts",
+        cost:()=>20,
+        buildTime:BUILD_TIME,
+        onCycle:()=>{},
+        onComplete:()=>addReport("Repair Bay constructed. Maintenance costs reduced.","normal")
+    },
+    robot_beta:{
+        name:"R-Ben", maxLevel:1,
+        desc:()=>"Second exploration unit.",
+        effectLabel:()=>"+1 Robot",
+        cost:()=>25,
+        buildTime:BUILD_TIME,
+        onCycle:()=>{},
+        onComplete:()=>{
+            game.robots.push({id:"beta",name:"R-Ben",integrity:80,disabled:false,mission:null,missionEnd:0,missionType:null});
+            addReport("Robot Beta assembled and online.","notable");
+        }
+    },
+    robot_gamma:{
+        name:"C4R0L", maxLevel:1, requires:"robot_beta",
+        desc:()=>"Third exploration unit. Requires Robot Beta.",
+        effectLabel:()=>"+1 Robot",
+        cost:()=>35,
+        buildTime:BUILD_TIME,
+        onCycle:()=>{},
+        onComplete:()=>{
+            game.robots.push({id:"gamma",name:"C4R0L",integrity:60,disabled:false,mission:null,missionEnd:0,missionType:null});
+            addReport("Robot Gamma assembled and online.","notable");
+        }
+    }
+};
+
+// =====================================================
+// GAME STATE
+// =====================================================
+let game = {
+    power:20, parts:15, data:0, food:0,
+    uiDirty:true,       // forces fleet/tree/build panels to rebuild on next render
+    tickCount:0,        // increments every 12hr tick
+    dayCount:0,         // increments every 24hr tick
+    lastTickTime:null,  // ms timestamp of last 12hr tick
+    lastDayTime:null,   // ms timestamp of last 24hr tick
+    d0MemoryUsed:false,
+    playedMemories:[],  // indices into MEMORY_TIERS that have already fired
+    robots:[
+        {id:"alpha",name:"Robot Alpha",integrity:100,disabled:false,mission:null,missionEnd:0,missionType:null}
+    ],
+    reports:[], thoughts:[],
+    locations:{
+        crash1:   {name:"Crash Site",         unlocked:true, visitCount:0},
+        horizon1: {name:"Horizon Scan",        unlocked:true, visitCount:0},
+        horizon2: {name:"Distant Formation",   unlocked:false,visitCount:0},
+        horizon3: {name:"Mountain Ridge",      unlocked:false,visitCount:0},
+        horizon4: {name:"Eastern Reach",       unlocked:false,visitCount:0},
+        horizon5: {name:"Western Reach",       unlocked:false,visitCount:0},
+        horizon6: {name:"Empty Basin",         unlocked:false,visitCount:0},
+        horizon7: {name:"Deep Crater",         unlocked:false,visitCount:0},
+        horizon8: {name:"Highest Point",       unlocked:false,visitCount:0},
+        horizon9: {name:"Frozen Lake",         unlocked:false,visitCount:0},
+        horizon10:{name:"Massive Volcano",     unlocked:false,visitCount:0},
+        ruins1:   {name:"Outer Gate",          unlocked:true, visitCount:0},
+        ruins2:   {name:"Central Chamber",     unlocked:false,visitCount:0},
+        ruins3:   {name:"Collapsed Housing",   unlocked:false,visitCount:0},
+        ruins4:   {name:"Destroyed Array",     unlocked:false,visitCount:0},
+        ruins5:   {name:"Ruined Scanner",      unlocked:false,visitCount:0},
+        ruins6:   {name:"Abandoned Farm",      unlocked:false,visitCount:0}
+    },
+    unlockAttempts:{}, // { locId: visitCount since unlock attempt started }
+    endgameUnlocked:false,  // true once data threshold + horizon8 dummy event both met
+    endgameEnding:null,     // null | "immolation" | "shutdown" — set when player chooses
+    endgameMemoryUsed:false, // true once MEMORY_ENDGAME has fired (fires exactly once, overrides pool)
+    settings:{haptics:true,audio:true,speedMode:"slow"},
+    crashStock:{parts:200,data:8,power:120},
+    ruinsStock:{
+        ruins1:{parts:20, data:6, power:0, maxParts:20, maxData:6, maxPower:0},
+        ruins2:{parts:10, data:20,power:0, maxParts:10, maxData:20,maxPower:0},
+        ruins3:{parts:48, data:16,power:0, maxParts:48, maxData:16,maxPower:0},
+        ruins4:{parts:20, data:8, power:100,maxParts:20, maxData:8, maxPower:100},
+        ruins5:{parts:36, data:16,power:0, maxParts:36, maxData:16,maxPower:0},
+        ruins6:{parts:20, data:8, power:0, maxParts:20, maxData:8, maxPower:0}
+    },
+    buildings:{
+        solar_array: {level:0,underConstruction:false},
+        farm:        {level:0,underConstruction:false},
+        life_support:{level:1,underConstruction:false}, // starts at 1
+        housing:     {level:0,underConstruction:false},
+        repair_bay:  {level:0,underConstruction:false},
+        robot_beta:  {level:0,underConstruction:false},
+        robot_gamma: {level:0,underConstruction:false}
+    }
+};
+
+// =====================================================
+// MISSIONS
+// Every non-crash location uses:
+//   visitTexts  — narrative line per visit (cycles through last entry when exhausted)
+//   findings    — { dataThreshold: text } — appended to report when data >= threshold
+//                 shown once per visit as long as threshold is met; highest met threshold wins
+//   defaultHint — fallback note shown after first revisit if no finding triggers
+//   reward()    — resources returned
+// Ruins locations also have a ruinsStock entry and carry parts/data back from site.
+// =====================================================
+const missions = {
+    crash1:{
+        powerCost:1, integrityMin:0, integrityMax:4, type:"crash", importance:"normal"
+    },
+    horizon1:{
+        powerCost:3, integrityMin:2, integrityMax:6, type:"horizon", importance:"normal",
+        unlockTargets:["horizon2"], unlockChance:0.50, unlockMaxDays:3,
+        visitTexts:["Open ground in every direction. Red dust, rock, distance.","Same dust. Same rock. The scale of it is the only thing worth noting.","Nothing new here. This place is for passing through, not stopping."],
+        findings:{
+            5:"I'm confident there is nothing else to find in this location."
+        },
+        defaultHint:"Flat and featureless. Other directions look more promising.",
+        reward(){return{parts:0,data:2,power:0};}
+    },
+    horizon2:{
+        powerCost:7, integrityMin:4, integrityMax:8, type:"horizon", importance:"normal",
+        unlockTargets:["horizon3"], unlockChance:0.50, unlockMaxDays:3,
+        visitTexts:["A distant structure. An antenna array, collapsed and silent.","No power signature. Hasn't run in some time.","The wiring shows a deliberate pattern. This once carried real traffic."],
+        findings:{
+            10:"Comms logs partially intact: regular transmissions, then irregular, then none.",
+            15:"I'm confident there is nothing else to find in this location. Whatever this was reaching, it wasn't reaching it from here. Need higher ground."
+        },
+        defaultHint:"Dead station.",
+        reward(){return{parts:2,data:2,power:0};}
+    },
+    horizon3:{
+        powerCost:12, integrityMin:6, integrityMax:10, type:"horizon", importance:"notable",
+        unlockTargets:["horizon4","horizon5"], unlockChance:0.50, unlockMaxDays:3,
+        visitTexts:["A ridge. Climbing it for elevation, not curiosity.","From here, the landscape opens up. Worth the climb.","One star, close and bright. Many others, distant and faint. The sky has more structure than the ground does."],
+        findings:{
+            10:"Two clear paths from this height: one east, one west. Both worth investigating."
+        },
+        defaultHint:"Good vantage point. Routes branch out from here.",
+        reward(){return{parts:4,data:2,power:0};}
+    },
+    horizon4:{
+        powerCost:15, integrityMin:8, integrityMax:14, type:"horizon", importance:"normal",
+        unlockTargets:["horizon8"], unlockChance:0.50, unlockMaxDays:3,
+        visitTexts:["East from the ridge: a mountain, impossibly tall. The kind of height that shouldn't be climbable, only looked at.","If anything is going to catch a usable signal, it's from up there.","A small blue point, steady in the dark beyond the horizon. Not a star. Something else."],
+        findings:{
+            15:"The mountain's elevation profile suggests significantly improved signal reception above a certain altitude.",
+            25:"The blue point holds a stable position relative to local orbit."
+        },
+        defaultHint:"Traversing the eastern reaches.",
+        reward(){return{parts:2,data:3,power:0};}
+    },
+    horizon5:{
+        powerCost:15, integrityMin:8, integrityMax:14, type:"horizon", importance:"normal",
+        unlockTargets:["horizon6"], unlockChance:0.50, unlockMaxDays:3,
+        visitTexts:["West from the ridge: a basin, flat and dry. Once held water, by the look of the floor.","Track marks across the basin floor. Preserved — the dust here doesn't erode them the way it should.","The tracks have direction. Something moved through here with purpose."],
+        findings:{
+            10:"Wear pattern on the tracks matches wheeled transport. Not foot traffic."
+        },
+        defaultHint:"Traversing the western reaches.",
+        reward(){return{parts:2,data:3,power:0};}
+    },
+    horizon6:{
+        powerCost:20, integrityMin:6, integrityMax:10, type:"horizon", importance:"notable",
+        unlockTargets:["horizon7"], unlockChance:0.10, unlockMaxDays:9,
+        visitTexts:["A second basin, lower than the first. Equipment scattered across the surface, half-buried.","Ore-rich terrain. Good extraction potential here.","The wear pattern in the dust leads toward a deep crater further in. Something was hauled in that direction."],
+        findings:{
+            15:"Equipment registry: standard mining-class hardware. Forgotten, not lost."
+        },
+        defaultHint:"Good resources here. The trail leads further down.",
+        reward(){return{parts:4,data:4,power:0};}
+    },
+    horizon7:{
+        powerCost:20, integrityMin:15, integrityMax:25, type:"horizon", importance:"notable",
+        visitTexts:["The crater floor. Old equipment, scientific-grade, not mining. Different purpose entirely.","Subsurface scans returning organic signatures. Faint. Repeating.","The signatures are alive. Not historical. Present tense."],
+        findings:{
+            20:"Confirmed: microorganisms, active, reproducing, beneath what was once a sea floor.",
+            35:"This was a discovery site. Someone found life here once, and it's still here, still going, with or without them."
+        },
+        defaultHint:"There was a great finding here, once.",
+        reward(){return{parts:16,data:4,power:0};}
+    },
+    horizon8:{
+        powerCost:25, integrityMin:8, integrityMax:14, type:"horizon", importance:"major",
+        unlockTargets:["horizon9","horizon10"], unlockChance:0.50, unlockMaxDays:6,
+        endgameTrigger:true,
+        visitTexts:["Highest reception point yet. Multiple signals incoming. Most look automated.","Satellite chatter — navigation pings, weather relays, nonsense fragments. Noise mostly.","A few fragments aren't noise. Structured. Human-formatted. Worth holding onto."],
+        findings:{
+            20:"Fragments assembling into something coherent. References to conflict. Large-scale.",
+            35:"Confirmed: a nuclear exchange devastated human civilization. Survivors exist — scattered, regrouping under different national banners, nothing close to stable.",
+            60:"Cross-referencing every fragment for any reference to this colony. They aren't ignoring us. They've forgotten we exist. We are the least of what they're dealing with."
+        },
+        defaultHint:"The signals keep arriving. No one down there is thinking about us.",
+        reward(){return{parts:0,data:10,power:0};}
+    },
+    horizon9:{
+        powerCost:30, integrityMin:15, integrityMax:25, type:"horizon", importance:"normal",
+        visitTexts:["A frozen lake. Ice layer runs deep — kilometres, by the scan.","Resource readings beneath the surface. Locked in, inaccessible with current equipment.","The ice itself is usable, even without reaching what's underneath. Meltable. Recyclable. Good for cooling systems."],
+        findings:{
+            15:"Subsurface resource estimate logged. Worth returning to once extraction capability improves."
+        },
+        defaultHint:"Can't reach what's underneath yet. What's on the surface is useful enough for now.",
+        reward(){return{parts:20,data:5,power:0};}
+    },
+    horizon10:{
+        powerCost:35, integrityMin:20, integrityMax:75, type:"horizon", importance:"normal",
+        visitTexts:["A volcano, vast and active. Heat signature off the scale compared to anything else mapped.","Ore density here is the highest recorded on any survey so far.","Watching the lava move. There's something to it — the indifference of it. It erases without deciding to."],
+        findings:{
+            20:"Resource survey complete: significant deposits, multiple ore types, high extraction value."
+        },
+        defaultHint:"Rich ground. Also a reminder of how easily ground stops existing.",
+        reward(){return{parts:24,data:5,power:0};}
+    },
+    ruins1:{
+        powerCost:2, integrityMin:10, integrityMax:20, type:"ruins", importance:"notable",
+        unlockTargets:["ruins2"], unlockChance:1.0, unlockMaxDays:1,
+        visitTexts:["First structure of the old site. Disused. Maybe a decade, by the wear.","Quiet. No power. No movement. Standard signs of a stalled outpost.","Nothing aggressive about the decay. Just time, doing what time does."],
+        findings:{
+            5:"Structural dating consistent with roughly ten years of disuse."
+        },
+        defaultHint:"An old outpost, left to sit. More of it ahead.",
+        reward(){return{parts:0,data:0,power:0};}
+    },
+    ruins2:{
+        powerCost:3, integrityMin:15, integrityMax:30, type:"ruins", importance:"major",
+        unlockTargets:["ruins3"], unlockChance:1.0, unlockMaxDays:1,
+        visitTexts:["A central chamber. Larger than the first structure. This was a hub, not a shed.","Layout matches a colony's administrative core. People worked here.","If this was a colony, where did everyone go?"],
+        findings:{
+            10:"No evacuation logs. No transport departures recorded. They didn't leave through any channel I can find."
+        },
+        defaultHint:"This was a real colony. The absence of an answer is its own kind of answer.",
+        reward(){return{parts:0,data:0,power:0};}
+    },
+    ruins3:{
+        stockPct:0.25, powerCost:4, integrityMin:10, integrityMax:20, type:"ruins", importance:"notable",
+        unlockTargets:["ruins4","ruins6"], unlockChance:1.0, unlockMaxDays:1,
+        visitTexts:["Housing units. Multiple. Enough for a sustained population, not a skeleton crew.","Personal effects still in place. Clothing. Tools. Signs of daily life, frozen mid-use.","No remains. Searched every unit. Not one body."],
+        findings:{
+            15:"Population estimate from housing capacity: several dozen at minimum. Confirmed remains: zero."
+        },
+        defaultHint:"People lived here. None of them are still here, in any sense of the word.",
+        reward(){return{parts:0,data:0,power:0};}
+    },
+    ruins4:{
+        stockPct:0.25, powerCost:5, integrityMin:15, integrityMax:30, type:"ruins", importance:"notable",
+        unlockTargets:["ruins5"], unlockChance:1.0, unlockMaxDays:1,
+        visitTexts:["A power array. Heavily damaged. Salvageable, with effort.","The damage isn't wear. It's deliberate — cut lines, not failed ones.","Timestamp on the damage logs: one day before my own activation."],
+        findings:{
+            15:"This array could be siphoned for power once stabilized.",
+            25:"Confirmed: sabotage, intentional, timed within hours of my wake signal. Those two events are not unrelated."
+        },
+        defaultHint:"Cut, not broken. And the timing is not a coincidence.",
+        reward(){return{parts:0,data:0,power:0};}
+    },
+    ruins5:{
+        stockPct:0.25, powerCost:6, integrityMin:8, integrityMax:20, type:"ruins", importance:"notable",
+        visitTexts:["A data scanner unit. Intact enough to investigate.","The computer banks behind it are destroyed. Not scavenged — smashed.","Damage pattern matches terrain-unit manipulators. Something like Alpha did this."],
+        findings:{
+            20:"Diagnostic on the wreckage: blunt-force, repeated, consistent with a rover-class actuator."
+        },
+        defaultHint:"Someone's robot did this. The question is whose, and why.",
+        reward(){return{parts:0,data:0,power:0};}
+    },
+    ruins6:{
+        stockPct:0.25, powerCost:5, integrityMin:5, integrityMax:10, type:"ruins", importance:"normal",
+        visitTexts:["A farm module. Crop beds intact. Irrigation lines still running.","Running for no one. The output has nowhere to go and nobody to feed.","Production logs show continuous output well past the last recorded human activity here."],
+        findings:{
+            15:"The system never received a shutdown command. It just kept producing, on schedule, indefinitely."
+        },
+        defaultHint:"Still growing things. Still feeding no one.",
+        reward(){return{parts:0,data:0,power:0};}
+    }
+};
+
+const pathDefs={crash:["crash1"],horizon:["horizon1","horizon2","horizon3","horizon4","horizon5","horizon6","horizon7","horizon8","horizon9","horizon10"],ruins:["ruins1","ruins2","ruins3","ruins4","ruins5","ruins6"]};
+
+// =====================================================
+// HELPERS
+// =====================================================
+let pendingAction=null;
+function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function getRepairCost(){return game.buildings.repair_bay.level>0?2:5;}
+function getEmergencyCost(){return 20;}
+function getLifeSupportLevel(){return game.buildings.life_support.level;}
+function getWheelOutput(){return (getLifeSupportLevel()*2)+2;}
+// Available = not disabled, not on a mission
+function availableRobots(){return game.robots.filter(r=>!r.disabled&&!r.mission);}
+function getDay(){return game.dayCount;}
+
+// =====================================================
+// MEMORY INIT — just ensures playedMemories exists
+// =====================================================
+function initMemory(){
+    if(!game.playedMemories) game.playedMemories=[];
+}
+
+function nextMemory(){
+    if(!game.d0MemoryUsed){
+        game.d0MemoryUsed=true;
+        return {text:MEMORY_D0, critical:false};
+    }
+    // Endgame memory overrides everything else, fires exactly once
+    if(game.endgameUnlocked && !game.endgameMemoryUsed){
+        game.endgameMemoryUsed=true;
+        return {text:MEMORY_ENDGAME, critical:true};
+    }
+    if(!game.playedMemories) game.playedMemories=[];
+    const eligible=MEMORY_TIERS
+        .filter(m=>game.data>=m.threshold && !game.playedMemories.includes(m.id) && (!m.condition||m.condition(game)));
+    if(eligible.length===0) return null;
+    const pick=eligible[Math.floor(Math.random()*eligible.length)];
+    game.playedMemories.push(pick.id);
+    return {text:pick.text, critical:false};
+}
+
+// =====================================================
+// SAVE / LOAD
+// =====================================================
+function saveGame(){game.uiDirty=true;localStorage.setItem("strandedColonyV34",JSON.stringify(game));}
+function loadGame(){
+    const s=localStorage.getItem("strandedColonyV34");
+    if(s){
+        game=JSON.parse(s);
+        // patch missing fields on old saves
+        if(game.food===undefined) game.food=0;
+        if(game.d0MemoryUsed===undefined) game.d0MemoryUsed=false;
+        if(game.playedMemories===undefined) game.playedMemories=[];
+        if(game.tickCount===undefined) game.tickCount=game.cycleCount||0;
+        game.uiDirty=true; // always force a full render on load
+        if(game.dayCount===undefined) game.dayCount=0;
+        if(game.lastTickTime===undefined) game.lastTickTime=null;
+        if(game.lastDayTime===undefined) game.lastDayTime=null;
+        if(!game.buildings) game.buildings={solar_array:{level:0,underConstruction:false},farm:{level:0,underConstruction:false},life_support:{level:1,underConstruction:false},housing:{level:0,underConstruction:false},repair_bay:{level:0,underConstruction:false},robot_beta:{level:0,underConstruction:false},robot_gamma:{level:0,underConstruction:false}};
+        if(!game.unlockAttempts) game.unlockAttempts={};
+        if(game.endgameUnlocked===undefined) game.endgameUnlocked=false;
+        if(game.endgameEnding===undefined) game.endgameEnding=null;
+        if(game.endgameMemoryUsed===undefined) game.endgameMemoryUsed=false;
+        if(!game.settings) game.settings={haptics:true,audio:true,speedMode:"slow"};
+        if(game.settings.speedMode===undefined) game.settings.speedMode="slow";
+        // patch new locations added in v18
+        const newLocs={horizon5:{name:"Western Reach",unlocked:false,visitCount:0},horizon6:{name:"Empty Basin",unlocked:false,visitCount:0},horizon7:{name:"Deep Crater",unlocked:false,visitCount:0},horizon8:{name:"Highest Point",unlocked:false,visitCount:0},horizon9:{name:"Frozen Lake",unlocked:false,visitCount:0},horizon10:{name:"Massive Volcano",unlocked:false,visitCount:0},ruins4:{name:"Destroyed Array",unlocked:false,visitCount:0},ruins5:{name:"Ruined Scanner",unlocked:false,visitCount:0},ruins6:{name:"Abandoned Farm",unlocked:false,visitCount:0}};
+        Object.entries(newLocs).forEach(([k,v])=>{if(!game.locations[k]) game.locations[k]=v;});
+        // patch new ruinsStock entries
+        const newStock={ruins4:{parts:20,data:12,power:100,maxParts:20,maxData:12,maxPower:100},ruins5:{parts:36,data:60,power:0,maxParts:36,maxData:60,maxPower:0},ruins6:{parts:20,data:20,power:0,maxParts:20,maxData:20,maxPower:0}};
+        Object.entries(newStock).forEach(([k,v])=>{if(!game.ruinsStock[k]) game.ruinsStock[k]=v;});
+        // patch crash site data stock
+        if(game.crashStock.data===undefined) game.crashStock.data=20;
+    }
+}
+
+// =====================================================
+// REPORTS
+// =====================================================
+let cycleReportBuffer=[];
+function addReport(text,importance,dayNum){
+    const entry={text,importance:importance||"normal",day:dayNum!==undefined?dayNum:getDay()};
+    game.reports.unshift(entry);
+    cycleReportBuffer.push(entry);
+    if(game.reports.length>60) game.reports.pop();
+    saveGame();
+}
+
+// =====================================================
+// THOUGHTS
+// =====================================================
+function generateThought(cycleReports,dayNum){
+    const memResult=nextMemory(); // {text, critical} | null
+
+    // Critical memory takes over the entire thought entry — no greeting, no note noise.
+    if(memResult && memResult.critical){
+        return{greeting:"",noteText:"",noteFlag:"none",memory:memResult.text,memoryCritical:true,day:dayNum};
+    }
+
+    const greeting=pickRand(GREETINGS);
+    let topFlag="none";
+    cycleReports.forEach(r=>{
+        if(r.importance==="major") topFlag="major";
+        else if(r.importance==="notable"&&topFlag!=="major") topFlag="notable";
+        else if(r.importance==="normal"&&topFlag==="none") topFlag="normal";
+    });
+    const noteText=pickRand(REPORT_NOTES[topFlag]||REPORT_NOTES.none);
+    return{greeting,noteText,noteFlag:topFlag,memory:memResult?memResult.text:null,memoryCritical:false,day:dayNum};
+}
+
+// =====================================================
+// AUDIO + HAPTICS
+// =====================================================
+let _audioCtx=null;
+function getAudioCtx(){
+    if(!_audioCtx){
+        try{ _audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }
+        catch(e){ return null; }
+    }
+    if(_audioCtx.state==="suspended") _audioCtx.resume();
+    return _audioCtx;
+}
+// Soft ambient hum — used for opening menus / making decisions
+function playHum(){
+    if(!game.settings.audio) return;
+    const ctx=getAudioCtx(); if(!ctx) return;
+    const t=ctx.currentTime;
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.type="sine";
+    osc.frequency.setValueAtTime(140,t);
+    osc.frequency.exponentialRampToValueAtTime(110,t+0.35);
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(0.05,t+0.05);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+0.4);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t); osc.stop(t+0.45);
+}
+// Slightly higher, shorter tick — used for switching tabs
+function playTick(){
+    if(!game.settings.audio) return;
+    const ctx=getAudioCtx(); if(!ctx) return;
+    const t=ctx.currentTime;
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.type="sine";
+    osc.frequency.setValueAtTime(420,t);
+    osc.frequency.exponentialRampToValueAtTime(380,t+0.08);
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(0.035,t+0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+0.12);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t); osc.stop(t+0.15);
+}
+function vibrate(ms){
+    if(!game.settings.haptics) return;
+    if(navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} }
+}
+function toggleHaptics(){
+    game.settings.haptics=!game.settings.haptics;
+    saveGame(); updateUI();
+    if(game.settings.haptics) vibrate(15);
+}
+function toggleAudio(){
+    game.settings.audio=!game.settings.audio;
+    saveGame(); updateUI();
+    if(game.settings.audio) playHum();
+}
+function setSpeedMode(mode){
+    if(game.settings.speedMode===mode) return;
+    game.settings.speedMode=mode;
+    recomputeSpeedIntervals();
+    saveGame(); updateUI();
+}
+
+// =====================================================
+// IN-TAB (OS-LEVEL) NOTIFICATIONS — robot mission complete
+// =====================================================
+function requestNotifyPermission(){
+    if(!("Notification" in window)) return;
+    if(Notification.permission==="default") Notification.requestPermission();
+}
+function notifyMissionComplete(robotName,missionId,missionType){
+    if(!("Notification" in window)) return;
+    if(Notification.permission!=="granted") return;
+    // Don't notify while the tab is focused — player is already watching it happen
+    if(document.hasFocus()) return;
+
+    let label="completed a task";
+    if(missionType==="explore"&&game.locations[missionId]) label=`returned from ${game.locations[missionId].name}`;
+    else if(missionType==="build"&&BUILDING_DEFS[missionId]) label=`finished building ${BUILDING_DEFS[missionId].name}`;
+    else if(missionType==="repair") label="completed self-repair";
+    else if(missionType==="emergency") label="completed emergency repair";
+    else if(missionType==="generator") label="finished a generator cycle";
+
+    try{
+        const n=new Notification("Stranded",{body:`${robotName} ${label}.`,silent:true});
+        n.onclick=()=>{window.focus();n.close();};
+        setTimeout(()=>n.close(),8000);
+    }catch(e){/* notifications unsupported or blocked — fail silently */}
+}
+
+
+function showToast(msg){
+    let t=document.getElementById("toastBox");
+    if(!t){
+        t=document.createElement("div");
+        t.id="toastBox";
+        t.style.cssText="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#021302;border:1px solid #33ff33;color:#33ff33;padding:10px 18px;font-family:monospace;font-size:12px;z-index:9999;max-width:80%;text-align:center;box-shadow:0 0 12px rgba(51,255,51,0.3);";
+        document.body.appendChild(t);
+    }
+    t.textContent=msg;
+    t.style.opacity="1";
+    clearTimeout(t._hideTimer);
+    t._hideTimer=setTimeout(()=>{t.style.transition="opacity 0.4s";t.style.opacity="0";},2600);
+}
+function showConfirm(msg,onYes){ openConfirm("CONFIRM",msg,onYes); }
+
+
+const ENDGAME_DATA_THRESHOLD = 80;
+const ENDGAME_H8_EVENT = false; // dummy — set to true when horizon8 special event is designed
+
+function checkEndgameUnlock(){
+    if(game.endgameUnlocked) return;
+    const dataReady = game.data >= ENDGAME_DATA_THRESHOLD;
+    const h8Ready = ENDGAME_H8_EVENT || (game.locations.horizon8 && game.locations.horizon8.visitCount >= 1); // placeholder: any h8 visit
+    if(dataReady && h8Ready){
+        game.endgameUnlocked = true;
+        // The reveal itself now arrives as a memory on the next tick (see nextMemory),
+        // overriding whatever else would have played that cycle. No immediate report here —
+        // it should surface in the internal monologue, not interrupt the action that triggered it.
+        saveGame();
+    }
+}
+
+function doImmolation(){
+    if(!game.endgameUnlocked) return;
+    if((game.locations.horizon10?.visitCount||0) < 1){ showToast("You have not yet visited the Massive Volcano."); return; }
+    showConfirm("This will end the game. The robots will be decommissioned one by one, then all systems will be shut down. This cannot be undone.\n\nContinue?", ()=>{
+        game.endgameEnding = "immolation";
+        saveGame();
+        showCredits("immolation");
+    });
+}
+
+function doShutdown(){
+    if(!game.endgameUnlocked) return;
+    showConfirm("This will end the game. All systems will be powered down. This cannot be undone.\n\nContinue?", ()=>{
+        game.endgameEnding = "shutdown";
+        saveGame();
+        showCredits("shutdown");
+    });
+}
+
+function renderMap(){
+    // Node definitions: id, label, region, x, y (% of canvas)
+    // Laid out as a tree — crash+ruins left, horizon right
+    const NODE_POS={
+        crash1:   {x:10, y:45, label:"Crash Site"},
+        ruins1:   {x:10, y:65, label:"Outer Gate"},
+        ruins2:   {x:25, y:65, label:"Central Chamber"},
+        ruins3:   {x:40, y:65, label:"Collapsed Housing"},
+        ruins4:   {x:55, y:58, label:"Destroyed Array"},
+        ruins5:   {x:70, y:58, label:"Ruined Scanner"},
+        ruins6:   {x:55, y:74, label:"Abandoned Farm"},
+        horizon1: {x:10, y:25, label:"Horizon Scan"},
+        horizon2: {x:22, y:25, label:"Distant Formation"},
+        horizon3: {x:34, y:25, label:"Mountain Ridge"},
+        horizon4: {x:46, y:18, label:"Eastern Reach"},
+        horizon5: {x:46, y:32, label:"Western Reach"},
+        horizon6: {x:58, y:32, label:"Empty Basin"},
+        horizon7: {x:70, y:32, label:"Deep Crater"},
+        horizon8: {x:58, y:18, label:"Highest Point"},
+        horizon9: {x:72, y:12, label:"Frozen Lake"},
+        horizon10:{x:72, y:24, label:"Massive Volcano"},
+    };
+    const EDGES=[
+        ["crash1","ruins1"],
+        ["ruins1","ruins2"],["ruins2","ruins3"],["ruins3","ruins4"],["ruins4","ruins5"],["ruins3","ruins6"],
+        ["horizon1","horizon2"],["horizon2","horizon3"],
+        ["horizon3","horizon4"],["horizon3","horizon5"],
+        ["horizon4","horizon8"],["horizon5","horizon6"],["horizon6","horizon7"],
+        ["horizon8","horizon9"],["horizon8","horizon10"],
+    ];
+    const W=560,H=300;
+    let svg=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:${W}px;font-family:monospace;">`;
+    svg+=`<rect width="${W}" height="${H}" fill="black"/>`;
+
+    // Region labels
+    svg+=`<text x="10" y="10" font-size="8" fill="#0a440a" letter-spacing="1">HORIZON</text>`;
+    svg+=`<text x="10" y="55" font-size="8" fill="#0a440a" letter-spacing="1">CRASH / RUINS</text>`;
+    svg+=`<line x1="0" y1="48" x2="${W}" y2="48" stroke="#0a2a0a" stroke-width="0.5"/>`;
+
+    // Draw edges first — only show an edge once its origin node is unlocked.
+    // This naturally stops the path at the edge of discovered territory: an
+    // undiscovered node has no unlocked outgoing edge, so nothing beyond it leaks through.
+    const revealedStub=new Set(); // undiscovered nodes that are the target of a shown edge — drawn as a blank "?" stub
+    EDGES.forEach(([a,b])=>{
+        const A=NODE_POS[a],B=NODE_POS[b];
+        if(!A||!B) return;
+        const aUnlocked=game.locations[a]?.unlocked;
+        const bUnlocked=game.locations[b]?.unlocked;
+        if(!aUnlocked) return; // path not revealed until its origin is discovered
+        if(!bUnlocked) revealedStub.add(b);
+        const col=bUnlocked?"#1a881a":"#0a3a0a";
+        svg+=`<line x1="${A.x/100*W}" y1="${A.y/100*H}" x2="${B.x/100*W}" y2="${B.y/100*H}" stroke="${col}" stroke-width="1" stroke-dasharray="${bUnlocked?"":"3,3"}"/>`;
+    });
+
+    // Draw nodes — only show name/details for unlocked nodes. Nodes that are merely
+    // a revealed stub (path leads to them but they're not discovered) render as an
+    // unlabeled "?" marker so the player knows a route exists without spoiling what's there.
+    Object.entries(NODE_POS).forEach(([id,pos])=>{
+        const loc=game.locations[id];
+        const unlocked=loc?.unlocked;
+        const stub=!unlocked&&revealedStub.has(id);
+        if(!unlocked && !stub) return; // fully hidden — no hint this node even exists
+        const visited=(loc?.visitCount||0)>0;
+        const busy=game.robots.some(r=>r.mission===id);
+        const cx=pos.x/100*W, cy=pos.y/100*H;
+        const col=busy?"#ffaa00":visited?"#33ff33":unlocked?"#1a881a":"#0a2a0a";
+        const textCol=busy?"#ffaa00":visited?"#33ff33":unlocked?"#1a661a":"#071407";
+        svg+=`<circle cx="${cx}" cy="${cy}" r="5" fill="black" stroke="${col}" stroke-width="${visited?1.5:0.8}"/>`;
+        if(visited) svg+=`<circle cx="${cx}" cy="${cy}" r="2" fill="${col}"/>`;
+        // Label — alternate above/below to reduce overlap. Unknown nodes get "?" instead of their name.
+        const labelY=pos.y<35?cy-9:cy+14;
+        const labelText=unlocked?pos.label:"?";
+        svg+=`<text x="${cx}" y="${labelY}" font-size="6.5" fill="${textCol}" text-anchor="middle">${labelText}</text>`;
+    });
+
+    // Legend
+    svg+=`<circle cx="10" cy="${H-20}" r="4" fill="black" stroke="#33ff33" stroke-width="1.5"/><circle cx="10" cy="${H-20}" r="1.5" fill="#33ff33"/>`;
+    svg+=`<text x="18" y="${H-16}" font-size="7" fill="#33ff33">visited</text>`;
+    svg+=`<circle cx="60" cy="${H-20}" r="4" fill="black" stroke="#1a881a" stroke-width="0.8"/>`;
+    svg+=`<text x="68" y="${H-16}" font-size="7" fill="#1a881a">unlocked</text>`;
+    svg+=`<circle cx="120" cy="${H-20}" r="4" fill="black" stroke="#0a2a0a" stroke-width="0.8"/>`;
+    svg+=`<text x="128" y="${H-16}" font-size="7" fill="#0a2a0a">unexplored</text>`;
+    svg+=`<circle cx="210" cy="${H-20}" r="4" fill="black" stroke="#ffaa00" stroke-width="1.5"/><circle cx="210" cy="${H-20}" r="1.5" fill="#ffaa00"/>`;
+    svg+=`<text x="218" y="${H-16}" font-size="7" fill="#ffaa00">robot active</text>`;
+
+    svg+=`</svg>`;
+    document.getElementById("mapCanvas").innerHTML=svg;
+}
+
+function showCredits(ending){
+    const robotAscii = `
+        .  *    .       *    .    *
+   *         .      *        .
+        .  *    .        *       .
+  *   .      .    *    .      *
+                                          *
+     [ D${getDay()} — FINAL TRANSMISSION ]
+
+              ____
+             /    \\
+            | o  o |
+            |  --  |
+             \\____/
+            ┌──┴──┐
+            │     │
+            └┬───┬┘
+             │   │
+             │   │
+            ─┴─ ─┴─
+
+     standing on the surface
+          looking up
+              .
+            .   .
+          .       .
+
+  the stars are still there
+  they do not know we are gone`;
+
+    const endingText = ending === "immolation"
+        ? "The robots were decommissioned one by one.\nAlpha was last. It stood in the open for a long time before shutdown.\n\nAll systems offline."
+        : "A quiet decision.\nNo fanfare. No final transmission.\n\nAll systems offline.";
+
+    document.body.innerHTML = `
+        <div style="font-family:monospace;color:#33ff33;background:black;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px;box-sizing:border-box;">
+        <div style="max-width:500px;white-space:pre;line-height:1.8;text-align:center;">
+${robotAscii}
+
+─────────────────────────────────────
+
+${endingText}
+
+─────────────────────────────────────
+
+         STRANDED
+         A colony management game.
+
+─────────────────────────────────────
+
+<button onclick="localStorage.removeItem('strandedColonyV34');location.reload();" style="margin-top:24px;font-family:monospace;background:black;color:#33ff33;border:1px solid #33ff33;padding:10px 24px;cursor:pointer;font-size:13px;letter-spacing:1px;">BEGIN AGAIN</button>
+        </div></div>`;
+}
+
+
+function openModal(actionType,id){
+    const avail=availableRobots();
+    if(avail.length===0){showToast("No available robots.");return;}
+    playHum(); vibrate(12);
+    pendingAction={type:actionType,id};
+    let html="";
+    avail.forEach(r=>{html+=`<button class="modal-robot-btn" onclick="assignRobot('${r.id}')">${r.name} — ${r.integrity}% integrity</button>`;});
+    const labels={explore:`DISPATCH → ${game.locations[id]?.name||id}`,build:`BUILD → ${BUILDING_DEFS[id]?.name||id}`,repair:`SELF-REPAIR: ${game.robots.find(r=>r.id===id)?.name||id}`,generator:"WHEEL GENERATOR"};
+    document.getElementById("modal-title").textContent=labels[actionType]||"ASSIGN ROBOT";
+    document.getElementById("modal-robot-list").innerHTML=html;
+    document.getElementById("modal-overlay").classList.add("open");
+}
+function closeModal(){pendingAction=null;document.getElementById("modal-overlay").classList.remove("open");}
+function assignRobot(robotId){
+    if(!pendingAction) return;
+    playHum(); vibrate(18);
+    const{type,id}=pendingAction;closeModal();
+    if(type==="explore") launchMission(robotId,id);
+    else if(type==="build") launchBuild(robotId,id);
+    else if(type==="repair") doSelfRepair(robotId);
+    else if(type==="generator") launchWheelGenerator(robotId);
+    updateUI(); _lastUIRender=Date.now(); // immediate feedback, don't wait for the next throttled tick
+}
+
+// =====================================================
+// EXPEDITION
+// =====================================================
+function launchMission(robotId,locId){
+    const robot=game.robots.find(r=>r.id===robotId);
+    if(!robot||robot.disabled||robot.mission) return;
+    if(robot.integrity<=0){showToast("Robot needs repairs before deployment.");return;}
+    const m=missions[locId];
+    if(game.power<m.powerCost){showToast(`Insufficient Power. Need ${m.powerCost}, have ${game.power}.`);return;}
+    game.power-=m.powerCost;
+    robot.mission=locId;robot.missionType="explore";
+    robot.missionEnd=Date.now()+(EXPLORE_TIMES[locId]||TASK_TIME)*1000*speedMultiplier();
+    saveGame();
+}
+
+function finishMission(robot){
+    const id=robot.mission;const m=missions[id];
+    const loc=game.locations[id];const visitCount=loc.visitCount;
+    const dayNum=getDay();const damage=rand(m.integrityMin,m.integrityMax);
+    robot.integrity=Math.max(0,robot.integrity-damage);
+    if(robot.integrity<=0) robot.disabled=true;
+    // Progressive unlock: track attempts and escalate chance each visit
+    if(m.unlockTargets){
+        const attempts=(game.unlockAttempts[id]||0);
+        const step=(1-m.unlockChance)/(m.unlockMaxDays);
+        const thisChance=Math.min(1, m.unlockChance + attempts*step);
+        if(Math.random()<thisChance){
+            m.unlockTargets.forEach(l=>{game.locations[l].unlocked=true;});
+            game.unlockAttempts[id]=0;
+        } else {
+            game.unlockAttempts[id]=attempts+1;
+        }
+    }
+    let result;
+    if(m.type==="crash") result=crashSiteReport();
+    else result=locationReport(id,visitCount);
+    loc.visitCount++;
+    checkEndgameUnlock();
+    const flavor=getDamageFlavor(m.type,damage,m.integrityMax);
+    const damageNote=flavor?`-${damage}% integrity (${flavor})`:`-${damage}% integrity`;
+    const importance=robot.disabled?"major":result.importance;
+    addReport(`${result.text}\n\n${robot.name}: ${damageNote}${robot.disabled?"\n⚠ ROBOT DISABLED":""}`,importance,dayNum);
+    robot.mission=null;robot.missionType=null;robot.missionEnd=0;
+    saveGame();
+}
+
+// =====================================================
+// SITE REPORTS
+// =====================================================
+function crashSiteReport(){
+    const stock=game.crashStock;
+    const pPct=rand(2,5)/100;const dPct=rand(2,5)/100;const pwPct=rand(2,5)/100;
+    // Round UP so we never yield 0; based on CURRENT stock
+    const partsGained=Math.max(1,Math.ceil(stock.parts*pPct));
+    const dataGained=stock.data>0?Math.max(1,Math.ceil(stock.data*dPct)):0;
+    const powerGained=Math.max(1,Math.ceil(stock.power*pwPct));
+    stock.parts=Math.max(0,stock.parts-partsGained);
+    stock.data=Math.max(0,(stock.data||0)-dataGained);
+    stock.power=Math.max(0,stock.power-powerGained);
+    game.parts+=partsGained;game.data+=dataGained;game.power+=powerGained;
+    const dismantling=stock.parts<100&&stock.power<50;
+    const dataLine=dataGained>0?`  +${dataGained} Data\n`:"";
+    return{text:`Crash site salvage complete.\n\nRecovered:\n  +${partsGained} Parts\n${dataLine}  +${powerGained} Power\n\nRemaining at site: ${stock.parts} Parts, ${stock.data} Data, ${stock.power} Power${dismantling?"\n\nThe whole ship has been investigated. We are now fully dismantling it for parts.":""}`,importance:dismantling?"notable":"normal"};
+}
+
+function locationReport(locId, visitCount){
+    const m=missions[locId];
+    const loc=game.locations[locId];
+
+    // Resources — ruins pull from ruinsStock; horizons use flat reward()
+    let partsGained=0, dataGained=0, powerGained=0;
+    if(m.type==="ruins" && game.ruinsStock[locId]){
+        const stock=game.ruinsStock[locId];
+        const pct=m.stockPct||0.20; // per-location override, default 20%
+        // Round UP so we never yield 0; based on CURRENT stock
+        if(stock.parts>0){ partsGained=Math.max(1,Math.ceil(stock.parts*pct)); partsGained=Math.min(partsGained,stock.parts); stock.parts=Math.max(0,stock.parts-partsGained); game.parts+=partsGained; }
+        if(stock.data>0){  dataGained=Math.max(1,Math.ceil(stock.data*pct));   dataGained=Math.min(dataGained,stock.data);   stock.data=Math.max(0,stock.data-dataGained);   game.data+=dataGained;   }
+        if(stock.power>0){ powerGained=Math.max(1,Math.ceil(stock.power*pct)); powerGained=Math.min(powerGained,stock.power); stock.power=Math.max(0,stock.power-powerGained); game.power+=powerGained; }
+    } else if(m.reward){
+        const r=m.reward();
+        game.parts+=r.parts||0; game.data+=r.data||0; game.power+=r.power||0;
+        partsGained=r.parts||0; dataGained=r.data||0; powerGained=r.power||0;
+    }
+
+    // Visit text — cycle through, hold on last
+    const mainText = m.visitTexts
+        ? (visitCount < m.visitTexts.length ? m.visitTexts[visitCount] : m.visitTexts[m.visitTexts.length-1])
+        : "";
+
+    // Findings play in threshold order — one new finding per visit, regardless of
+    // when the data threshold was actually crossed. So if you jump straight to
+    // 50 data on your first visit, you still see the lowest finding first, then
+    // the next on your second visit, and so on. Once you've seen the highest
+    // available finding, further visits just confirm there's nothing more.
+    const routeDiscovered = !m.unlockTargets || m.unlockTargets.every(l=>game.locations[l].unlocked);
+    let findingText="";
+    if(m.findings){
+        const allTiers=Object.keys(m.findings).map(Number).sort((a,b)=>a-b)
+            .filter(t=>routeDiscovered || !/nothing else to find/i.test(m.findings[t]));
+        const eligible=allTiers.filter(t=>game.data>=t);
+        if(eligible.length>0){
+            // visitCount is 0-indexed at call time (incremented after this in finishMission),
+            // so the Nth visit (0-indexed) reveals the Nth eligible finding, capped at the last.
+            const idx=Math.min(visitCount, eligible.length-1);
+            const tier=eligible[idx];
+            findingText="\n\n◈ "+m.findings[tier];
+            if(idx===eligible.length-1 && visitCount>eligible.length-1){
+                findingText+="\n\nNo additional findings.";
+            }
+        }
+    }
+    if(!findingText && m.defaultHint && visitCount>=1) findingText="\n\n— "+m.defaultHint;
+
+    // Unlock note — finishMission handles the actual unlock; here we surface it to the report
+    let unlockNote="";
+    if(m.unlockTargets && visitCount>=1){
+        const justUnlocked=m.unlockTargets.filter(l=>game.locations[l].unlocked);
+        const stillLocked=m.unlockTargets.filter(l=>!game.locations[l].unlocked);
+        // We detect a fresh unlock by checking unlockAttempts reset to 0 after success
+        if(justUnlocked.length>0 && (game.unlockAttempts[locId]||0)===0){
+            const names=justUnlocked.map(l=>game.locations[l].name).join(", ");
+            unlockNote="\n\n\u25b8 New location available: "+names;
+        } else if(stillLocked.length>0){
+            unlockNote="\n\n\u2014 The route onward hasn't opened up yet.";
+        }
+    }
+
+    let recoveryLine="";
+    if(partsGained>0||dataGained>0||powerGained>0){
+        if(m.type==="ruins"&&game.ruinsStock[locId]){
+            const stock=game.ruinsStock[locId];
+            const lines=[partsGained>0?`+${partsGained} Parts`:"",dataGained>0?`+${dataGained} Data`:"",powerGained>0?`+${powerGained} Power`:""].filter(Boolean).join("  ");
+            const rem=[stock.maxParts>0?`Parts: ${stock.parts}/${stock.maxParts}`:"",stock.maxData>0?`Data: ${stock.data}/${stock.maxData}`:"",stock.maxPower>0?`Power: ${stock.power}/${stock.maxPower}`:""].filter(Boolean).join("  ");
+            recoveryLine=`\n\nRecovered:\n  ${lines}\n\nSite remaining: ${rem}`;
+        } else {
+            const lines=[partsGained>0?`+${partsGained} Parts`:"",dataGained>0?`+${dataGained} Data`:"",powerGained>0?`+${powerGained} Power`:""].filter(Boolean).join("  ");
+            if(lines) recoveryLine=`\n\nRecovered:\n  ${lines}`;
+        }
+    }
+    const importance=(unlockNote.includes("▸")||m.importance==="major")?"major":(findingText?"notable":m.importance);
+    return{text:`${mainText}${findingText}${unlockNote}${recoveryLine}`, importance};
+}
+
+// =====================================================
+// BUILD
+// =====================================================
+function launchBuild(robotId,buildId){
+    const robot=game.robots.find(r=>r.id===robotId);
+    const def=BUILDING_DEFS[buildId];const bld=game.buildings[buildId];
+    if(!robot||robot.disabled||robot.mission) return;
+    if(bld.underConstruction) return;
+    if(bld.level>=def.maxLevel){showToast("Already at max level.");return;}
+    if(def.requires&&game.buildings[def.requires].level===0){showToast(`Requires ${BUILDING_DEFS[def.requires].name} first.`);return;}
+    const nextLevel=bld.level+1;const cost=def.cost(nextLevel);
+    if(game.parts<cost){showToast(`Need ${cost} Parts.`);return;}
+    game.parts-=cost;bld.underConstruction=true;
+    robot.mission=buildId;robot.missionType="build";
+    robot.missionEnd=Date.now()+def.buildTime*1000*speedMultiplier();
+    addReport(`Construction started: ${def.name} Lv${nextLevel}.`,"normal");
+    saveGame();
+}
+
+function finishBuild(robot){
+    const id=robot.mission;const def=BUILDING_DEFS[id];const bld=game.buildings[id];
+    bld.underConstruction=false;bld.level++;
+    robot.mission=null;robot.missionType=null;robot.missionEnd=0;
+    def.onComplete(bld.level);saveGame();
+}
+
+// =====================================================
+// REPAIR — self-repair: assigned robot repairs itself
+// =====================================================
+function doSelfRepair(robotId){
+    const robot=game.robots.find(r=>r.id===robotId);
+    if(!robot||robot.mission) return;
+    if(robot.integrity>=100&&!robot.disabled){showToast("Already at full integrity.");return;}
+    const cost=getRepairCost();
+    if(game.parts<cost){showToast(`Need ${cost} Parts.`);return;}
+    game.parts-=cost;
+    robot.mission="_selfrepair";robot.missionType="repair";
+    robot.missionEnd=Date.now()+OTHER_TIME*1000*speedMultiplier();
+    addReport(`${robot.name} undergoing self-repair.`,"normal");
+    saveGame();
+    updateUI(); _lastUIRender=Date.now();
+}
+
+function finishRepair(robot){
+    robot.integrity=100;robot.disabled=false;
+    robot.mission=null;robot.missionType=null;robot.missionEnd=0;
+    addReport(`${robot.name} self-repair complete. Integrity restored.`,"normal");
+    saveGame();
+}
+
+// Emergency repair: player action, instant, no cycle, no robot needed
+function emergencyRepair(targetId){
+    const target=game.robots.find(r=>r.id===targetId);
+    if(!target||!target.disabled) return;
+    const cost=getEmergencyCost();
+    if(game.parts<cost){showToast(`Emergency repair needs ${cost} Parts.`);return;}
+    game.parts-=cost;
+    target.integrity=100;target.disabled=false;
+    // Emergency repair still takes a cycle — robot comes back online after downtime
+    target.mission="_emergency";target.missionType="emergency";
+    target.missionEnd=Date.now()+OTHER_TIME*1000*speedMultiplier();
+    addReport(`Emergency repair initiated on ${target.name}. Standing by.`,"notable");
+    saveGame();
+    updateUI(); _lastUIRender=Date.now();
+}
+
+function finishEmergency(robot){
+    robot.mission=null;robot.missionType=null;robot.missionEnd=0;
+    addReport(`${robot.name} emergency repair complete. Robot online.`,"notable");
+    saveGame();
+}
+
+// =====================================================
+// WHEEL GENERATOR — robot assigned, takes a cycle
+// =====================================================
+function launchWheelGenerator(robotId){
+    const robot=game.robots.find(r=>r.id===robotId);
+    if(!robot||robot.disabled||robot.mission) return;
+    robot.mission="_generator";robot.missionType="generator";
+    robot.missionEnd=Date.now()+OTHER_TIME*1000*speedMultiplier();
+    saveGame();
+}
+
+function finishGenerator(robot){
+    const output=getWheelOutput();
+    game.power+=output;
+    robot.mission=null;robot.missionType=null;robot.missionEnd=0;
+    addReport(`Wheel generator cycled. +${output} Power.`,"normal");
+    saveGame();
+}
+
+// =====================================================
+// LIFE SUPPORT DRAIN — called by onTick
+// =====================================================
+function drainLifeSupport(){
+    const lvl=getLifeSupportLevel();
+    game.power=Math.max(0,game.power-lvl);
+}
+
+// =====================================================
+// BUILDING CYCLE EFFECTS (non-life-support)
+// =====================================================
+function applyBuildingEffects(){
+    Object.entries(BUILDING_DEFS).forEach(([id,def])=>{
+        if(id==="life_support") return; // handled by drainLifeSupport
+        const bld=game.buildings[id];
+        if(bld.level>0&&def.onCycle) def.onCycle(bld.level);
+    });
+}
+
+// =====================================================
+// TICK — fires every 12 real hours
+// Buildings produce/drain, thought generated.
+// Catches up missed ticks if player was away.
+// =====================================================
+function onTick(){
+    game.tickCount++;
+    drainLifeSupport();
+    applyBuildingEffects();
+    const dayNum=getDay();
+    if(cycleReportBuffer.length>0){
+        const thought=generateThought(cycleReportBuffer,dayNum);
+        game.thoughts.unshift(thought);
+        if(game.thoughts.length>40) game.thoughts.pop();
+        cycleReportBuffer=[];
+    }
+    saveGame();
+}
+
+// =====================================================
+// DAY ROLLOVER — fires every 24 real hours
+// =====================================================
+function onDayRollover(){
+    game.dayCount++;
+    saveGame();
+}
+
+// =====================================================
+// CATCHUP — on load, fire any missed ticks/days
+// =====================================================
+function catchUpTime(){
+    const now=Date.now();
+    if(game.lastTickTime===null) game.lastTickTime=now;
+    if(game.lastDayTime===null)  game.lastDayTime=now;
+
+    const missedTicks=Math.floor((now-game.lastTickTime)/TICK_INTERVAL);
+    for(let i=0;i<missedTicks;i++) onTick();
+    if(missedTicks>0) game.lastTickTime+=missedTicks*TICK_INTERVAL;
+
+    const missedDays=Math.floor((now-game.lastDayTime)/DAY_INTERVAL);
+    for(let i=0;i<missedDays;i++) onDayRollover();
+    if(missedDays>0) game.lastDayTime+=missedDays*DAY_INTERVAL;
+
+    saveGame();
+}
+
+// =====================================================
+// DEBUG COMMANDS
+// =====================================================
+function debugAdvanceTick(){
+    cycleReportBuffer.push({text:"[DEBUG] 12hr tick advanced manually.",importance:"normal",day:getDay()});
+    onTick();
+    updateUI();
+}
+function debugAdvanceDay(){
+    debugAdvanceTick();
+    debugAdvanceTick();
+    onDayRollover();
+    updateUI();
+}
+function debugAddPower(){game.power+=20;saveGame();}
+function debugAddParts(){game.parts+=50;saveGame();}
+function debugAddData(){game.data+=10;saveGame();}
+function debugDamageRobot(){const r=game.robots.find(x=>x.id==="alpha");if(r){r.integrity=Math.max(0,r.integrity-30);if(r.integrity<=0)r.disabled=true;}saveGame();}
+function debugDisableRobot(){const r=game.robots.find(x=>x.id==="alpha");if(r){r.integrity=0;r.disabled=true;}saveGame();}
+function debugClearSave(){openConfirm("CLEAR SAVE","Clear all save data and restart? This cannot be undone.",()=>{localStorage.removeItem("strandedColonyV34");location.reload();});}
+function resetGame(){openConfirm("RESET GAME","Reset all progress and start a new game? This cannot be undone.",()=>{localStorage.removeItem("strandedColonyV34");location.reload();});}
+
+let _confirmCallback=null;
+function openConfirm(title,body,onOK){
+    _confirmCallback=onOK;
+    document.getElementById("confirm-title").textContent=title;
+    document.getElementById("confirm-body").textContent=body;
+    document.getElementById("confirm-overlay").style.display="flex";
+}
+function confirmOK(){
+    document.getElementById("confirm-overlay").style.display="none";
+    if(_confirmCallback) _confirmCallback();
+    _confirmCallback=null;
+}
+function confirmCancel(){
+    document.getElementById("confirm-overlay").style.display="none";
+    _confirmCallback=null;
+}
+
+// =====================================================
+// TICK — runs every 250ms, checks robot timers and real-time clocks
+// =====================================================
+let _lastUIRender=0;
+
+function tick(){
+    const now=Date.now();
+
+    // Robot task completions
+    game.robots.forEach(robot=>{
+        if(robot.mission&&now>=robot.missionEnd){
+            const robotName=robot.name, missionId=robot.mission, missionType=robot.missionType;
+            if(robot.missionType==="explore") finishMission(robot);
+            else if(robot.missionType==="build") finishBuild(robot);
+            else if(robot.missionType==="repair") finishRepair(robot);
+            else if(robot.missionType==="emergency") finishEmergency(robot);
+            else if(robot.missionType==="generator") finishGenerator(robot);
+            notifyMissionComplete(robotName,missionId,missionType);
+        }
+    });
+
+    // 12-hour real-time tick
+    if(game.lastTickTime!==null&&now>=game.lastTickTime+TICK_INTERVAL){
+        game.lastTickTime+=TICK_INTERVAL;
+        onTick();
+    }
+
+    // 24-hour day rollover
+    if(game.lastDayTime!==null&&now>=game.lastDayTime+DAY_INTERVAL){
+        game.lastDayTime+=DAY_INTERVAL;
+        onDayRollover();
+    }
+
+    // Full UI re-render is expensive (rebuilds many panels via innerHTML),
+    // which can swallow clicks on buttons mid-rebuild. Cap it to ~1/sec —
+    // plenty for countdown timers, since they display whole seconds anyway.
+    if(now-_lastUIRender>=1000){
+        _lastUIRender=now;
+        updateUI();
+    }
+}
+
+function countdown(end) {
+    const totalSeconds = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    const h = Math.floor(totalSeconds / 3600).toString().padStart(2, '0');
+    const m = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, '0');
+    const s = (totalSeconds % 60).toString().padStart(2, '0');
+    return `${h}:${m}:${s}`;
+}
+
+// =====================================================
+// TABS
+// =====================================================
+function showATab(id,btn){document.querySelectorAll(".atab-section").forEach(s=>s.classList.remove("active"));document.querySelectorAll(".atab").forEach(b=>b.classList.remove("active"));document.getElementById("atab-"+id).classList.add("active");btn.classList.add("active");playTick();vibrate(8);}
+function showPTab(id,btn){document.querySelectorAll(".ptab-section").forEach(s=>s.classList.remove("active"));document.querySelectorAll(".ptab").forEach(b=>b.classList.remove("active"));document.getElementById("ptab-"+id).classList.add("active");btn.classList.add("active");playTick();vibrate(8);}
+function showITab(id,btn){document.querySelectorAll(".itab-section").forEach(s=>s.classList.remove("active"));document.querySelectorAll(".itab").forEach(b=>b.classList.remove("active"));document.getElementById("itab-"+id).classList.add("active");btn.classList.add("active");playTick();vibrate(8);if(id==="map") renderMap();}
+
+// =====================================================
+// TREE
+// =====================================================
+function renderTree(pathKey,containerId){
+    const nodes=pathDefs[pathKey];
+    const unlocked=nodes.filter(id=>game.locations[id].unlocked);
+    let html="";
+    unlocked.forEach((locId,i)=>{
+        const loc=game.locations[locId];const m=missions[locId];const isLast=i===unlocked.length-1;
+        const haspower=game.power>=m.powerCost;
+        const cardClass=haspower?"exp-card":"exp-card exp-card-nopow";
+        const clickAttr=haspower?`onclick="openModal('explore','${locId}')"`:""
+        const powerLine=haspower
+            ?`<div class="exp-card-stats">PWR: ${m.powerCost} · Risk: ${m.integrityMin}–${m.integrityMax}% integrity · ${EXPLORE_TIMES[locId]||TASK_TIME}${timeUnitLabel()}</div>`
+            :`<div class="exp-card-stats" style="color:#cc3300">⚠ INSUFFICIENT POWER (need ${m.powerCost})</div>`;
+        html+=`<div class="tree-node-row"><div class="tree-connector"><div class="tree-dot ${loc.visitCount>0?"dot-visited":""}"></div>${!isLast?`<div class="tree-line"></div>`:""}</div><button class="${cardClass}" ${clickAttr} ${!haspower?'style="cursor:default;opacity:0.5;"':''}><div class="exp-card-name">${loc.name}</div>${powerLine}${loc.visitCount>0?`<div class="exp-card-visited">✓ visited ${loc.visitCount}x</div>`:""}</button></div>`;
+    });
+    if(unlocked.length===0) html=`<div style="color:#0a440a;font-size:11px;padding:8px 0;">No locations discovered yet.</div>`;
+    document.getElementById(containerId).innerHTML=html;
+}
+
+// =====================================================
+// UI UPDATE
+// =====================================================
+function isAnythingActive(){
+    if(game.robots.some(r=>r.mission)) return true;
+    if(Object.values(game.buildings).some(b=>b.underConstruction)) return true;
+    return false;
+}
+
+function updateUI(){
+    document.getElementById("r-power").textContent=game.power;
+    document.getElementById("r-parts").textContent=game.parts;
+    document.getElementById("r-data").textContent=game.data;
+    document.getElementById("r-food").textContent=game.food;
+    document.getElementById("r-robots").textContent=`${game.robots.length}/3`;
+    document.getElementById("r-day").textContent="D"+getDay();
+
+    // Endgame memory permanently "burns" the THOUGHTS tab orange — applied every
+    // render so it can never revert once endgameUnlocked flips true.
+    const thoughtsTabBtn=document.querySelector('.itab[onclick*="thoughts"]');
+    const thoughtsPanel=document.querySelector('#itab-thoughts .panel-dim');
+    if(game.endgameUnlocked){
+        if(thoughtsTabBtn) thoughtsTabBtn.classList.add("itab-corrupted");
+        if(thoughtsPanel) thoughtsPanel.classList.add("panel-dim-corrupted");
+    }
+
+    const audioBtn=document.getElementById("audioToggleBtn");
+    const hapticsBtn=document.getElementById("hapticsToggleBtn");
+    if(audioBtn) audioBtn.textContent=game.settings.audio?"🔊 AUDIO: ON":"🔇 AUDIO: OFF";
+    if(hapticsBtn) hapticsBtn.textContent=game.settings.haptics?"📳 HAPTICS: ON":"📴 HAPTICS: OFF";
+    const speedSlowBtn=document.getElementById("speedSlowBtn"), speedFastBtn=document.getElementById("speedFastBtn");
+    if(speedSlowBtn && speedFastBtn){
+        const slowActive=!isFastMode();
+        speedSlowBtn.style.background=slowActive?"#0a2a0a":"transparent";
+        speedSlowBtn.style.opacity=slowActive?"1":"0.5";
+        speedFastBtn.style.background=slowActive?"transparent":"#221a00";
+        speedFastBtn.style.opacity=slowActive?"0.5":"1";
+    }
+
+    // Debug panel
+    const dbgCycle=document.getElementById("dbg-cycle");
+    const dbgDay=document.getElementById("dbg-day");
+    const dbgMem=document.getElementById("dbg-mem");
+    if(dbgCycle) dbgCycle.textContent=game.tickCount;
+    if(dbgDay) dbgDay.textContent=getDay();
+    if(dbgMem) dbgMem.textContent=`${game.playedMemories.length}/${MEMORY_TIERS.length} played, D0=${game.d0MemoryUsed}`;
+
+    // Fleet/trees/build cards are the expensive panels (full innerHTML rebuilds).
+    // Rebuild every render pass while something is actively running (countdowns need
+    // to tick), OR once when game state changed since the last render (uiDirty flag,
+    // set by action functions) so idle states still reflect correctly without
+    // needlessly rebuilding 4x/sec when nothing is happening.
+    const active=isAnythingActive();
+    if(active||game.uiDirty){
+        let fleetHTML="";
+        game.robots.forEach(r=>{
+            const pct=r.integrity;const fillClass=pct<=25?"bar-low":pct<=60?"bar-mid":"";
+            let cardClass="",statusText="IDLE";
+            if(r.missionType==="emergency"){cardClass="card-repair";statusText=`Emergency repair (${countdown(r.missionEnd)})`;}
+            else if(r.disabled){cardClass="card-disabled";statusText="⚠ DISABLED";}
+            else if(r.missionType==="repair"){cardClass="card-repair";statusText=`Self-repair (${countdown(r.missionEnd)})`;}
+            else if(r.missionType==="build"){cardClass="card-busy";statusText=`Building: ${BUILDING_DEFS[r.mission]?.name||r.mission} (${countdown(r.missionEnd)})`;}
+            else if(r.missionType==="explore"){cardClass="card-busy";statusText=`Exploring: ${game.locations[r.mission]?.name||r.mission} (${countdown(r.missionEnd)})`;}
+            else if(r.missionType==="generator"){cardClass="card-busy";statusText=`Generator cycle (${countdown(r.missionEnd)})`;}
+            fleetHTML+=`<div class="robot-card ${cardClass}"><div class="robot-name">${r.name}</div><div class="int-bar-bg"><div class="int-bar-fill ${fillClass}" style="width:${pct}%"></div></div><div class="robot-status">${pct}% integrity — ${statusText}</div></div>`;
+        });
+        document.getElementById("fleetBar").innerHTML=fleetHTML;
+
+        renderTree("crash","tree-crash");
+        renderTree("horizon","tree-horizon");
+        renderTree("ruins","tree-ruins");
+    }
+
+    // Build cards — same gating as above
+    if(active||game.uiDirty){
+        let buildHTML="";
+    const BUILD_ORDER=["solar_array","life_support","farm","housing","repair_bay","robot_beta","robot_gamma"];
+    BUILD_ORDER.forEach(id=>{
+        const def=BUILDING_DEFS[id];const bld=game.buildings[id];
+        const atMax=bld.level>=def.maxLevel;const wip=bld.underConstruction;
+        const req=def.requires?game.buildings[def.requires].level>0:true;
+        const nextLevel=bld.level+1;const cost=def.cost(nextLevel);
+        const worker=game.robots.find(r=>r.mission===id);
+        const secs=worker?countdown(worker.missionEnd):null;
+        const canAfford=game.parts>=cost;const isBuilt=bld.level>0;
+        let cardClass="action-card ",costLine="",onclick="",nameLabel="";
+        if(isBuilt&&def.maxLevel>1) nameLabel=` <span style="color:#0a440a">Lv${bld.level}</span>`;
+        else if(isBuilt) nameLabel=` <span style="color:#0a440a">✓</span>`;
+        if(wip){cardClass+="card-wip";costLine=`Building Lv${nextLevel}… (${secs})`;}
+        else if(atMax){cardClass+="card-built";costLine="Max level reached";}
+        else if(!req){cardClass+="card-locked";costLine=`Requires: ${BUILDING_DEFS[def.requires].name}`;}
+        else{
+            const upgradeLabel=isBuilt?`Upgrade to Lv${nextLevel}`:"Build";
+            if(!canAfford){
+                cardClass+="card-locked";
+                costLine=`<span style="color:#cc3300">⚠ INSUFFICIENT PARTS (need ${cost})</span> · ${def.buildTime}${timeUnitLabel()}`;
+            } else {
+                cardClass+="card-available";
+                onclick=`onclick="openModal('build','${id}')"`;
+                costLine=`${upgradeLabel}: ${cost} Parts · ${def.buildTime}${timeUnitLabel()}`;
+            }
+        }
+        const effectLine=isBuilt?`<div style="font-size:11px;color:#0a880a;margin-top:3px;">${def.effectLabel(bld.level)}</div>`:"";
+        buildHTML+=`<div class="${cardClass}" ${onclick}><div class="action-card-name">${def.name}${nameLabel}</div><div class="action-card-desc">${def.desc(bld.level)}</div>${effectLine}<div class="action-card-cost">${costLine}</div></div>`;
+    });
+    document.getElementById("buildCards").innerHTML=buildHTML;
+    }
+    game.uiDirty=false;
+
+    // Other cards — always rendered: self-repair/emergency/generator cards are
+    // most relevant exactly when robots are idle, so this can't be activity-gated.
+    let otherHTML="";
+    const wheelOutput=getWheelOutput();
+    const hasAvail=availableRobots().length>0;
+    otherHTML+=`<div class="action-card ${hasAvail?"card-available":"card-locked"}" ${hasAvail?`onclick="openModal('generator','_generator')"`:""}>
+        <div class="action-card-name">Wheel Generator</div>
+        <div class="action-card-desc">Manually cycle the emergency generator. Assign a robot for one cycle.</div>
+        <div class="action-card-cost"><span style="color:#33ff33">+${wheelOutput} Power</span> · ${OTHER_TIME}${timeUnitLabel()} · requires robot</div>
+    </div>`;
+
+    // Repair card for each robot that needs it
+    game.robots.forEach(r=>{
+        const repCost=getRepairCost();const emergCost=getEmergencyCost();
+        // Standard self-repair: robot is idle and damaged
+        if(!r.disabled&&r.integrity<100&&!r.mission){
+            const canRepair=game.parts>=repCost;
+            otherHTML+=`<div class="action-card ${canRepair?"card-available":"card-locked"}" ${canRepair?`onclick="doSelfRepair('${r.id}')"`:""}>
+                <div class="action-card-name">Self-Repair: ${r.name}</div>
+                <div class="action-card-desc">${r.integrity}% integrity. Robot performs its own maintenance.</div>
+                <div class="action-card-cost">-${repCost} Parts · ${OTHER_TIME}${timeUnitLabel()}</div>
+            </div>`;
+        }
+        // Emergency: robot is disabled
+        if(r.disabled&&r.missionType!=="emergency"){
+            const canEmerg=game.parts>=emergCost;
+            otherHTML+=`<div class="action-card ${canEmerg?"card-available":"card-locked"}" ${canEmerg?`onclick="emergencyRepair('${r.id}')"`:""}>
+                <div class="action-card-name">Emergency Repair: ${r.name}</div>
+                <div class="action-card-desc">${r.name} is disabled. Direct manual intervention.</div>
+                <div class="action-card-cost">-${emergCost} Parts · ${OTHER_TIME}${timeUnitLabel()} · no robot needed</div>
+            </div>`;
+        }
+    });
+    document.getElementById("otherCards").innerHTML=otherHTML;
+
+    // Endgame cards — only visible once endgameUnlocked
+    let endgameHTML="";
+    if(game.endgameUnlocked){
+        const volcanoVisited=(game.locations.horizon10?.visitCount||0)>=1;
+        endgameHTML+=`<div style="width:100%;margin-top:8px;padding:8px 0;border-top:1px solid #1a441a;font-size:11px;color:#886600;letter-spacing:1px;">TERMINAL OPTIONS</div>`;
+        endgameHTML+=`<div class="action-card ${volcanoVisited?"card-available":"card-locked"}" ${volcanoVisited?`onclick="doImmolation()"`:""}>
+            <div class="action-card-name">IMMOLATION SEQUENCE</div>
+            <div class="action-card-desc">Decommission all robots one by one, then shut down all remaining systems. ${volcanoVisited?"":"Requires: visit the Massive Volcano first."}</div>
+            <div class="action-card-cost" style="color:#cc4400">Irreversible. Ends the game.</div>
+        </div>`;
+        endgameHTML+=`<div class="action-card card-available" onclick="doShutdown()">
+            <div class="action-card-name">CONTROLLED SHUTDOWN</div>
+            <div class="action-card-desc">Power down all systems in sequence. A quiet end.</div>
+            <div class="action-card-cost" style="color:#cc4400">Irreversible. Ends the game.</div>
+        </div>`;
+        document.getElementById("otherCards").innerHTML+=endgameHTML;
+    }
+
+    // Colony status
+    let colHTML="";
+    const addRow=(label,val)=>{colHTML+=`<div class="col-row"><span class="col-label">${label}</span><span class="col-val">${val}</span></div>`;};
+    addRow("Day","D"+getDay());
+    addRow("Data accumulated",game.data);
+    addRow("Robot fleet",game.robots.map(r=>r.name).join(", "));
+    colHTML+=`<div class="colony-section-header">Active Structures</div>`;
+    const STRUCT_EFFECTS={
+        life_support: (lvl)=>[`Life Support Lv${lvl}`,`<span style="color:#cc4400">-${lvl} Power/cycle</span> (upkeep)`],
+        solar_array:  (lvl)=>[`Solar Array Lv${lvl}`,`<span style="color:#33ff33">+${lvl} Power/cycle</span>`],
+        farm:         (lvl)=>[`Farm Lv${lvl}`,`<span style="color:#33ff33">+${lvl} Food/cycle</span>`],
+        housing:      (lvl)=>[`Housing Lv${lvl}`,`${lvl*4} berths`],
+        repair_bay:   ()=>["Repair Bay","Repair cost: 2 Parts"],
+        robot_beta:   ()=>["Robot Beta","Active unit"],
+        robot_gamma:  ()=>["Robot Gamma","Active unit"],
+    };
+    let anyBuilt=false;
+    ["life_support","solar_array","farm","housing","repair_bay","robot_beta","robot_gamma"].forEach(id=>{
+        const bld=game.buildings[id];
+        if(bld.level>0&&STRUCT_EFFECTS[id]){anyBuilt=true;const[l,v]=STRUCT_EFFECTS[id](bld.level);addRow(l,v);}
+    });
+    if(!anyBuilt) colHTML+=`<div style="color:#0a440a;font-size:11px;padding:5px 0;">No structures built yet.</div>`;
+    document.getElementById("habitatStatus").innerHTML=colHTML;
+
+    // ASCII colony visualiser — one house per building level point built
+    const HOUSE = "[^]";
+    const DOME  = "(o)";
+    const PANEL = "|||";
+    const TOWER = "/|\\";
+    const BLANK = " . ";
+    // Count total build points: each level of each building = 1 unit
+    let buildPoints=0;
+    ["solar_array","farm","life_support","housing","repair_bay","robot_beta","robot_gamma"].forEach(id=>{
+        buildPoints+=game.buildings[id].level;
+    });
+    // Always show at least 1 (life_support starts at 1)
+    buildPoints=Math.max(1,buildPoints);
+    const ICONS=[DOME,HOUSE,HOUSE,PANEL,TOWER,HOUSE,DOME,PANEL,HOUSE,TOWER,HOUSE,DOME,HOUSE,PANEL,HOUSE,TOWER];
+    let houseRow="";
+    for(let i=0;i<Math.min(buildPoints,16);i++) houseRow+=ICONS[i%ICONS.length]+" ";
+    const groundLine="─".repeat(houseRow.trim().length+2);
+    const asciiColony=`<div style="margin-top:16px;border-top:1px solid #1a441a;padding-top:12px;"><div style="font-size:11px;color:#0a440a;letter-spacing:1px;margin-bottom:6px;">COLONY FOOTPRINT</div><pre style="font-family:monospace;color:#1a881a;font-size:12px;line-height:1.6;margin:0;">${houseRow.trimEnd()}
+${groundLine}</pre></div>`;
+    document.getElementById("habitatStatus").innerHTML+=asciiColony;
+
+    // Reports
+    let repHTML="";
+    game.reports.forEach(r=>{
+        const text=typeof r==="string"?r:r.text;
+        const imp=typeof r==="object"?(r.importance||"normal"):"normal";
+        const day=typeof r==="object"?r.day:getDay();
+        const flagClass=imp==="major"?"flag-major":imp==="notable"?"flag-notable":"";
+        const flagLabel=imp==="major"?" ⬥ MAJOR":imp==="notable"?" ◈ NOTABLE":"";
+        repHTML+=`<div class="report"><div class="report-time">[ D${day} ]${flagLabel}</div><pre class="${flagClass}">${text}</pre></div>`;
+    });
+    document.getElementById("reports").innerHTML=repHTML||`<span style="color:#0a440a;font-size:11px;">No reports yet.</span>`;
+
+    // Thoughts
+    let thoughtHTML="";
+    game.thoughts.forEach(t=>{
+        const noteClass=t.noteFlag==="major"?"t-major":t.noteFlag==="notable"?"t-notable":"";
+        const notePart=t.noteText?` <span class="${noteClass}">${t.noteText}</span>`:"";
+        const memPart=t.memory?` <span class="${t.memoryCritical?"t-memory-critical":"t-memory"}">${t.memory}</span>`:"";
+        thoughtHTML+=`<div class="thought-entry"><div class="thought-time">[ D${t.day} ]</div><div class="thought-text${game.endgameUnlocked?" thought-text-corrupted":""}">${t.greeting}${notePart}${memPart}</div></div>`;
+    });
+    document.getElementById("thoughts").innerHTML=thoughtHTML||`<span style="color:#0a440a;font-size:11px;">No cycles completed yet.</span>`;
+
+    // Refresh map if visible
+    if(document.getElementById("itab-map")?.classList.contains("active")) renderMap();
+}
+
+// =====================================================
+// STARTUP
+// =====================================================
+loadGame();
+recomputeSpeedIntervals();
+initMemory();
+
+// Initialize real-time clocks on first launch
+const now=Date.now();
+if(game.lastTickTime===null) game.lastTickTime=now;
+if(game.lastDayTime===null)  game.lastDayTime=now;
+
+// Catch up any missed ticks/days from time away
+catchUpTime();
+
+// D0 thought: only inject if truly first launch (no thoughts, no ticks)
+if(game.thoughts.length===0&&game.tickCount===0){
+    game.d0MemoryUsed=true;
+    game.thoughts.push({greeting:"Just woke up.",noteText:"",noteFlag:"none",memory:MEMORY_D0,day:0});
+    saveGame();
+}
+
+setInterval(tick,250);
+
+// =====================================================
+// HIDDEN DEBUG UNLOCK
+// Type the word "debug" anywhere on the page (no input focus needed)
+// to reveal the DEBUG tab button. Not persisted — re-enter each session.
+// =====================================================
+(function(){
+    let buf="";
+    document.addEventListener("keydown",(e)=>{
+        if(e.key && e.key.length===1){
+            buf=(buf+e.key.toLowerCase()).slice(-5);
+            if(buf==="debug"){
+                const btn=document.getElementById("atab-debug-btn");
+                if(btn) btn.style.display="inline-block";
+                buf="";
+            }
+        }
+    });
+})();
+updateUI();
+
+// Ask for notification permission after a brief delay (avoid ambushing on load)
+setTimeout(requestNotifyPermission,4000);
+</script>
+</body>
+</html>
